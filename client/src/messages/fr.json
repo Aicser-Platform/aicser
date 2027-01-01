@@ -8263,7 +8263,12 @@
     "trial_started": "Votre essai {plan} a commencé.",
     "portal_failed": "La page de facturation n'a pas pu s'ouvrir. Réessayez.",
     "regional_note": "Prix pour votre pays : {pct} % de réduction sur les offres et les sièges.",
-    "regional_set_country": "Indiquez le pays de votre entreprise dans Paramètres › Organisation pour voir votre prix local."
+    "regional_set_country": "Indiquez le pays de votre entreprise dans Paramètres › Organisation pour voir votre prix local.",
+    "team_from": "À partir de {n} membres, chacun avec ou sans IA.",
+    "checkout_seats": "{ai} avec IA et {light} sans IA",
+    "seats_with_ai": "Membres avec IA",
+    "seats_without_ai": "Membres sans IA",
+    "seats_min_note": "Au moins {n} membres. Vous pourrez changer cela plus tard."
   },
   "profile": {
     "title": "Mon Profil",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} postes",
     "license_until": "valable jusqu'au {date}",
     "license": "Licence",
-    "customize_theme": "Personnaliser le thème"
+    "customize_theme": "Personnaliser le thème",
+    "copy_invite_link": "Copier le lien d'invitation",
+    "invite_link_copied": "Lien copié. Vous recevez {credits} crédits quand quelqu'un s'inscrit.",
+    "invite_link_failed": "Impossible de copier le lien. Réessayez."
   },
   "widget_component_ui": {
     "chart_will_render_here": "Le graphique s'affichera ici",
@@ -17294,7 +17302,23 @@
     "seat_requested": "IA demandée",
     "seat_decline": "Refuser",
     "payments_not_set_up": "Le paiement en ligne n'est pas encore configuré ici.",
-    "extras_by_khqr": "Payé par KHQR : votre forfait par carte n'inclut pas encore de prix par siège. Vous payez cette période maintenant et recevrez un rappel avec un lien KHQR à chaque renouvellement."
+    "extras_by_khqr": "Payé par KHQR : votre forfait par carte n'inclut pas encore de prix par siège. Vous payez cette période maintenant et recevrez un rappel avec un lien KHQR à chaque renouvellement.",
+    "packs_save": "Économisez {pct} %",
+    "packs_quantity": "Quantité",
+    "packs_keep_card": "Garder cette carte pour recharger",
+    "packs_opens": "Les crédits ouvrent aussi l'Agent et l'analyse avancée, sans forfait.",
+    "packs_hint": "Vous avez dépensé ${spent} en crédits ces 30 derniers jours. Pro coûte ${price} par mois avec {credits} crédits inclus.",
+    "packs_see_plans": "Voir les forfaits",
+    "topup_title": "Recharger automatiquement",
+    "topup_desc": "Acheter un pack quand les crédits baissent, dans une limite mensuelle.",
+    "topup_need_card": "Achetez un pack par carte et gardez la carte pour activer ceci.",
+    "topup_stopped": "La recharge s'est arrêtée car le dernier paiement n'a pas abouti. Vérifiez la carte, puis réactivez-la.",
+    "topup_pack": "Pack",
+    "topup_below": "Quand les crédits passent sous",
+    "topup_cap": "Limite mensuelle",
+    "topup_save": "Enregistrer",
+    "topup_saved": "Enregistré",
+    "topup_spent": "${spent} sur ${cap} utilisés ce mois-ci"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

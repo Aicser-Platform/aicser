@@ -139,14 +139,14 @@ export const pricingPlans: PricingPlan[] = [
     price_light_monthly: MEMBER_PRICES.light.monthly,
     price_light_yearly: MEMBER_PRICES.light.yearly,
     per_member: true,
-    min_seats: 5,
+    min_seats: 3,
     stats: [
-      { label: 'AI Credits', value: '900 / member / month' },
+      { label: 'AI Credits', value: '900 / member with AI / month' },
       { label: 'Storage', value: '500 GB' },
       { label: 'Data History', value: '1 year' },
     ],
     features: [
-      'Everything in Pro, up to 5 members',
+      'Everything in Pro, from 3 members, each with or without AI',
       'Collaboration, discussion and role access management',
       'Alerts, scheduled reports and scheduled agents',
       'Governance, PII, Row & Column-level security, catalog and basic audit log',

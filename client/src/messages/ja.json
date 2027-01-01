@@ -8263,7 +8263,12 @@
     "trial_started": "{plan} のトライアルを開始しました。",
     "portal_failed": "お支払いページを開けませんでした。もう一度お試しください。",
     "regional_note": "お住まいの国の価格：プランとシートが {pct}% オフ。",
-    "regional_set_country": "設定 › 組織 で会社の国を設定すると、お住まいの地域の価格が表示されます。"
+    "regional_set_country": "設定 › 組織 で会社の国を設定すると、お住まいの地域の価格が表示されます。",
+    "team_from": "{n}人から。各メンバーはAIあり・なしを選べます。",
+    "checkout_seats": "AIあり{ai}人、AIなし{light}人",
+    "seats_with_ai": "AIありのメンバー",
+    "seats_without_ai": "AIなしのメンバー",
+    "seats_min_note": "最低{n}人。後から変更できます。"
   },
   "profile": {
     "title": "プロフィール",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} 席",
     "license_until": "{date}まで有効",
     "license": "ライセンス",
-    "customize_theme": "テーマをカスタマイズ"
+    "customize_theme": "テーマをカスタマイズ",
+    "copy_invite_link": "招待リンクをコピー",
+    "invite_link_copied": "招待リンクをコピーしました。友だちが参加すると{credits}クレジットがもらえます。",
+    "invite_link_failed": "招待リンクをコピーできませんでした。もう一度お試しください。"
   },
   "widget_component_ui": {
     "chart_will_render_here": "ここにチャートが表示されます",
@@ -17294,7 +17302,23 @@
     "seat_requested": "AI を申請中",
     "seat_decline": "却下",
     "payments_not_set_up": "オンライン支払いはまだ設定されていません。",
-    "extras_by_khqr": "KHQR で支払い：カードのプランにはまだ席の価格がありません。今期分を今お支払いいただき、更新のたびに KHQR リンク付きのお知らせが届きます。"
+    "extras_by_khqr": "KHQR で支払い：カードのプランにはまだ席の価格がありません。今期分を今お支払いいただき、更新のたびに KHQR リンク付きのお知らせが届きます。",
+    "packs_save": "{pct}%お得",
+    "packs_quantity": "数量",
+    "packs_keep_card": "このカードをチャージ用に保存",
+    "packs_opens": "クレジットがあれば、プランなしでもエージェントと高度な分析を使えます。",
+    "packs_hint": "過去30日間でクレジットに${spent}使いました。Proは月${price}で{credits}クレジット付きです。",
+    "packs_see_plans": "プランを見る",
+    "topup_title": "自動チャージ",
+    "topup_desc": "クレジットが少なくなったらパックを購入します（月の上限まで）。",
+    "topup_need_card": "カードでパックを購入し、カードを保存するとオンにできます。",
+    "topup_stopped": "前回の支払いが完了しなかったため、自動チャージを停止しました。カードを確認してから再度オンにしてください。",
+    "topup_pack": "パック",
+    "topup_below": "クレジットがこれを下回ったら",
+    "topup_cap": "月の上限",
+    "topup_save": "保存",
+    "topup_saved": "保存しました",
+    "topup_spent": "今月 ${cap} のうち ${spent} を使用"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

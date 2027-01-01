@@ -8263,7 +8263,12 @@
     "trial_started": "Ihr {plan}-Test hat begonnen.",
     "portal_failed": "Die Abrechnungsseite konnte nicht geöffnet werden. Bitte erneut versuchen.",
     "regional_note": "Preise für Ihr Land: {pct} % Rabatt auf Tarife und Plätze.",
-    "regional_set_country": "Legen Sie unter Einstellungen › Organisation das Land Ihres Unternehmens fest, um Ihren lokalen Preis zu sehen."
+    "regional_set_country": "Legen Sie unter Einstellungen › Organisation das Land Ihres Unternehmens fest, um Ihren lokalen Preis zu sehen.",
+    "team_from": "Ab {n} Mitgliedern, jeweils mit oder ohne KI.",
+    "checkout_seats": "{ai} mit KI und {light} ohne KI",
+    "seats_with_ai": "Mitglieder mit KI",
+    "seats_without_ai": "Mitglieder ohne KI",
+    "seats_min_note": "Mindestens {n} Mitglieder. Sie können das später ändern."
   },
   "profile": {
     "title": "Profil",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} Plätze",
     "license_until": "gültig bis {date}",
     "license": "Lizenz",
-    "customize_theme": "Design anpassen"
+    "customize_theme": "Design anpassen",
+    "copy_invite_link": "Einladungslink kopieren",
+    "invite_link_copied": "Einladungslink kopiert. Sie erhalten {credits} Guthaben, wenn jemand beitritt.",
+    "invite_link_failed": "Der Einladungslink konnte nicht kopiert werden. Bitte erneut versuchen."
   },
   "widget_component_ui": {
     "chart_will_render_here": "Diagramm wird hier gerendert",
@@ -17294,7 +17302,23 @@
     "seat_requested": "KI angefragt",
     "seat_decline": "Ablehnen",
     "payments_not_set_up": "Online-Zahlung ist hier noch nicht eingerichtet.",
-    "extras_by_khqr": "Bezahlt per KHQR: Ihr Kartentarif enthält noch keine Sitzplatzpreise. Sie zahlen jetzt für diesen Zeitraum und erhalten bei jeder Verlängerung eine Erinnerung mit KHQR-Link."
+    "extras_by_khqr": "Bezahlt per KHQR: Ihr Kartentarif enthält noch keine Sitzplatzpreise. Sie zahlen jetzt für diesen Zeitraum und erhalten bei jeder Verlängerung eine Erinnerung mit KHQR-Link.",
+    "packs_save": "{pct}% sparen",
+    "packs_quantity": "Anzahl",
+    "packs_keep_card": "Diese Karte zum Aufladen behalten",
+    "packs_opens": "Guthaben öffnet auch den Agenten und tiefere Analysen, ganz ohne Tarif.",
+    "packs_hint": "Sie haben in den letzten 30 Tagen ${spent} für Guthaben ausgegeben. Pro kostet ${price} im Monat mit {credits} Guthaben inklusive.",
+    "packs_see_plans": "Tarife ansehen",
+    "topup_title": "Automatisch aufladen",
+    "topup_desc": "Ein Paket kaufen, wenn das Guthaben knapp wird, bis zu einem Monatslimit.",
+    "topup_need_card": "Kaufen Sie ein Paket per Karte und behalten Sie die Karte, um dies einzuschalten.",
+    "topup_stopped": "Das Aufladen wurde gestoppt, weil die letzte Zahlung nicht durchging. Prüfen Sie die Karte und schalten Sie es wieder ein.",
+    "topup_pack": "Paket",
+    "topup_below": "Wenn das Guthaben unter",
+    "topup_cap": "Monatslimit",
+    "topup_save": "Speichern",
+    "topup_saved": "Gespeichert",
+    "topup_spent": "${spent} von ${cap} in diesem Monat genutzt"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

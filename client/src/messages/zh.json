@@ -8263,7 +8263,12 @@
     "trial_started": "您的 {plan} 试用已开始。",
     "portal_failed": "无法打开账单页面。请重试。",
     "regional_note": "您所在国家/地区的价格：套餐和席位优惠 {pct}%。",
-    "regional_set_country": "在 设置 › 组织 中设置公司所在国家/地区，即可查看本地价格。"
+    "regional_set_country": "在 设置 › 组织 中设置公司所在国家/地区，即可查看本地价格。",
+    "team_from": "{n} 人起，每位成员可选含或不含 AI。",
+    "checkout_seats": "{ai} 位含 AI，{light} 位不含 AI",
+    "seats_with_ai": "含 AI 的成员",
+    "seats_without_ai": "不含 AI 的成员",
+    "seats_min_note": "至少 {n} 位成员，之后可以更改。"
   },
   "profile": {
     "title": "个人中心",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} 个席位",
     "license_until": "有效期至 {date}",
     "license": "许可证",
-    "customize_theme": "自定义主题"
+    "customize_theme": "自定义主题",
+    "copy_invite_link": "复制邀请链接",
+    "invite_link_copied": "邀请链接已复制。朋友加入后你将获得 {credits} 积分。",
+    "invite_link_failed": "无法复制邀请链接，请重试。"
   },
   "widget_component_ui": {
     "chart_will_render_here": "图表将在此处呈现",
@@ -17294,7 +17302,23 @@
     "seat_requested": "已申请 AI",
     "seat_decline": "拒绝",
     "payments_not_set_up": "此处尚未设置在线支付。",
-    "extras_by_khqr": "通过 KHQR 支付：您的银行卡方案尚未包含席位价格。现在支付本期费用，每次续订时您会收到附有 KHQR 链接的提醒。"
+    "extras_by_khqr": "通过 KHQR 支付：您的银行卡方案尚未包含席位价格。现在支付本期费用，每次续订时您会收到附有 KHQR 链接的提醒。",
+    "packs_save": "节省 {pct}%",
+    "packs_quantity": "数量",
+    "packs_keep_card": "保存此卡用于充值",
+    "packs_opens": "有积分时，无需套餐也能使用智能体和深度分析。",
+    "packs_hint": "过去 30 天你在积分上花了 ${spent}。Pro 每月 ${price}，含 {credits} 积分。",
+    "packs_see_plans": "查看套餐",
+    "topup_title": "自动充值",
+    "topup_desc": "积分不足时购买一个积分包，不超过每月上限。",
+    "topup_need_card": "用卡购买积分包并保存该卡即可开启。",
+    "topup_stopped": "上一次付款未成功，自动充值已停止。请检查卡片后重新开启。",
+    "topup_pack": "积分包",
+    "topup_below": "积分低于",
+    "topup_cap": "每月上限",
+    "topup_save": "保存",
+    "topup_saved": "已保存",
+    "topup_spent": "本月已用 ${spent}，上限 ${cap}"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

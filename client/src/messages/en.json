@@ -8263,7 +8263,12 @@
     "trial_started": "Your {plan} trial has started.",
     "portal_failed": "The billing page couldn't open. Please try again.",
     "regional_note": "Prices for your country: {pct}% off plans and seats.",
-    "regional_set_country": "Set your company's country in Settings › Organization to see your local price."
+    "regional_set_country": "Set your company's country in Settings › Organization to see your local price.",
+    "team_from": "From {n} members, each with or without AI.",
+    "checkout_seats": "{ai} with AI and {light} without AI",
+    "seats_with_ai": "Members with AI",
+    "seats_without_ai": "Members without AI",
+    "seats_min_note": "At least {n} members. You can change this later."
   },
   "profile": {
     "title": "Profile",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} seats",
     "license_until": "valid until {date}",
     "license": "License",
-    "customize_theme": "Customize theme"
+    "customize_theme": "Customize theme",
+    "copy_invite_link": "Copy invite link",
+    "invite_link_copied": "Invite link copied. You get {credits} credits when a friend joins.",
+    "invite_link_failed": "Couldn't copy the invite link. Try again."
   },
   "widget_component_ui": {
     "chart_will_render_here": "Chart will render here",
@@ -17294,7 +17302,23 @@
     "seat_requested": "Asked for AI",
     "seat_decline": "Decline",
     "payments_not_set_up": "Online payment isn't set up here yet.",
-    "extras_by_khqr": "Paid by KHQR: your card plan doesn't include seat prices yet. You pay for this period now, and you'll get a reminder with a KHQR link at each renewal."
+    "extras_by_khqr": "Paid by KHQR: your card plan doesn't include seat prices yet. You pay for this period now, and you'll get a reminder with a KHQR link at each renewal.",
+    "packs_save": "Save {pct}%",
+    "packs_quantity": "How many",
+    "packs_keep_card": "Keep this card for topping up",
+    "packs_opens": "Credits also open the Agent and deeper analysis, with no plan needed.",
+    "packs_hint": "You spent ${spent} on credits in the last 30 days. Pro is ${price} a month with {credits} credits included.",
+    "packs_see_plans": "See plans",
+    "topup_title": "Top up automatically",
+    "topup_desc": "Buy a pack when credits run low, up to a monthly limit.",
+    "topup_need_card": "Buy a pack by card and keep the card to turn this on.",
+    "topup_stopped": "Topping up stopped because the last payment didn't go through. Check the card, then turn it on again.",
+    "topup_pack": "Pack",
+    "topup_below": "When credits fall below",
+    "topup_cap": "Monthly limit",
+    "topup_save": "Save",
+    "topup_saved": "Saved",
+    "topup_spent": "${spent} of ${cap} used this month"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

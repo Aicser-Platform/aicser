@@ -8263,7 +8263,12 @@
     "trial_started": "Bản dùng thử {plan} đã bắt đầu.",
     "portal_failed": "Không thể mở trang thanh toán. Hãy thử lại.",
     "regional_note": "Giá cho quốc gia của bạn: giảm {pct}% cho gói và chỗ ngồi.",
-    "regional_set_country": "Đặt quốc gia của công ty trong Cài đặt › Tổ chức để xem giá tại nơi bạn."
+    "regional_set_country": "Đặt quốc gia của công ty trong Cài đặt › Tổ chức để xem giá tại nơi bạn.",
+    "team_from": "Từ {n} thành viên, mỗi người có hoặc không có AI.",
+    "checkout_seats": "{ai} có AI và {light} không có AI",
+    "seats_with_ai": "Thành viên có AI",
+    "seats_without_ai": "Thành viên không có AI",
+    "seats_min_note": "Tối thiểu {n} thành viên. Bạn có thể đổi sau."
   },
   "profile": {
     "title": "Hồ sơ cá nhân",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} chỗ",
     "license_until": "hiệu lực đến {date}",
     "license": "Giấy phép",
-    "customize_theme": "Tùy chỉnh giao diện"
+    "customize_theme": "Tùy chỉnh giao diện",
+    "copy_invite_link": "Sao chép liên kết mời",
+    "invite_link_copied": "Đã sao chép liên kết. Bạn nhận {credits} tín dụng khi bạn bè tham gia.",
+    "invite_link_failed": "Không sao chép được liên kết mời. Hãy thử lại."
   },
   "widget_component_ui": {
     "chart_will_render_here": "Biểu đồ sẽ hiển thị ở đây",
@@ -17294,7 +17302,23 @@
     "seat_requested": "Đã yêu cầu AI",
     "seat_decline": "Từ chối",
     "payments_not_set_up": "Thanh toán trực tuyến chưa được thiết lập tại đây.",
-    "extras_by_khqr": "Thanh toán bằng KHQR: gói thẻ của bạn chưa có giá theo chỗ. Bạn trả cho kỳ này ngay bây giờ và sẽ nhận lời nhắc kèm liên kết KHQR mỗi lần gia hạn."
+    "extras_by_khqr": "Thanh toán bằng KHQR: gói thẻ của bạn chưa có giá theo chỗ. Bạn trả cho kỳ này ngay bây giờ và sẽ nhận lời nhắc kèm liên kết KHQR mỗi lần gia hạn.",
+    "packs_save": "Tiết kiệm {pct}%",
+    "packs_quantity": "Số lượng",
+    "packs_keep_card": "Lưu thẻ này để nạp thêm",
+    "packs_opens": "Tín dụng cũng mở Agent và phân tích chuyên sâu mà không cần gói.",
+    "packs_hint": "Bạn đã chi ${spent} cho tín dụng trong 30 ngày qua. Pro có giá ${price} mỗi tháng kèm {credits} tín dụng.",
+    "packs_see_plans": "Xem các gói",
+    "topup_title": "Tự động nạp",
+    "topup_desc": "Mua một gói khi tín dụng sắp hết, trong hạn mức hằng tháng.",
+    "topup_need_card": "Mua một gói bằng thẻ và lưu thẻ để bật tính năng này.",
+    "topup_stopped": "Đã dừng nạp vì lần thanh toán gần nhất không thành công. Hãy kiểm tra thẻ rồi bật lại.",
+    "topup_pack": "Gói",
+    "topup_below": "Khi tín dụng dưới",
+    "topup_cap": "Hạn mức hằng tháng",
+    "topup_save": "Lưu",
+    "topup_saved": "Đã lưu",
+    "topup_spent": "Đã dùng ${spent} trên ${cap} tháng này"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

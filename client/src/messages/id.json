@@ -8263,7 +8263,12 @@
     "trial_started": "Uji coba {plan} Anda sudah dimulai.",
     "portal_failed": "Halaman tagihan tidak dapat dibuka. Coba lagi.",
     "regional_note": "Harga untuk negara Anda: diskon {pct}% untuk paket dan kursi.",
-    "regional_set_country": "Atur negara perusahaan Anda di Pengaturan › Organisasi untuk melihat harga lokal Anda."
+    "regional_set_country": "Atur negara perusahaan Anda di Pengaturan › Organisasi untuk melihat harga lokal Anda.",
+    "team_from": "Mulai {n} anggota, masing-masing dengan atau tanpa AI.",
+    "checkout_seats": "{ai} dengan AI dan {light} tanpa AI",
+    "seats_with_ai": "Anggota dengan AI",
+    "seats_without_ai": "Anggota tanpa AI",
+    "seats_min_note": "Minimal {n} anggota. Anda bisa mengubahnya nanti."
   },
   "profile": {
     "title": "Profil",
@@ -11613,7 +11618,10 @@
     "license_seats": "{n} kursi",
     "license_until": "berlaku hingga {date}",
     "license": "Lisensi",
-    "customize_theme": "Sesuaikan tema"
+    "customize_theme": "Sesuaikan tema",
+    "copy_invite_link": "Salin tautan undangan",
+    "invite_link_copied": "Tautan disalin. Anda mendapat {credits} kredit saat teman bergabung.",
+    "invite_link_failed": "Tautan undangan tidak dapat disalin. Coba lagi."
   },
   "widget_component_ui": {
     "chart_will_render_here": "Grafik akan ditampilkan di sini",
@@ -17294,7 +17302,23 @@
     "seat_requested": "Meminta AI",
     "seat_decline": "Tolak",
     "payments_not_set_up": "Pembayaran online belum diatur di sini.",
-    "extras_by_khqr": "Dibayar dengan KHQR: paket kartu Anda belum memiliki harga kursi. Anda membayar periode ini sekarang dan akan mendapat pengingat dengan tautan KHQR di setiap perpanjangan."
+    "extras_by_khqr": "Dibayar dengan KHQR: paket kartu Anda belum memiliki harga kursi. Anda membayar periode ini sekarang dan akan mendapat pengingat dengan tautan KHQR di setiap perpanjangan.",
+    "packs_save": "Hemat {pct}%",
+    "packs_quantity": "Jumlah",
+    "packs_keep_card": "Simpan kartu ini untuk isi ulang",
+    "packs_opens": "Kredit juga membuka Agen dan analisis mendalam, tanpa paket.",
+    "packs_hint": "Anda menghabiskan ${spent} untuk kredit dalam 30 hari terakhir. Pro seharga ${price} per bulan dengan {credits} kredit termasuk.",
+    "packs_see_plans": "Lihat paket",
+    "topup_title": "Isi ulang otomatis",
+    "topup_desc": "Beli paket saat kredit menipis, hingga batas bulanan.",
+    "topup_need_card": "Beli paket dengan kartu dan simpan kartunya untuk mengaktifkan ini.",
+    "topup_stopped": "Isi ulang berhenti karena pembayaran terakhir tidak berhasil. Periksa kartu, lalu aktifkan lagi.",
+    "topup_pack": "Paket",
+    "topup_below": "Saat kredit di bawah",
+    "topup_cap": "Batas bulanan",
+    "topup_save": "Simpan",
+    "topup_saved": "Tersimpan",
+    "topup_spent": "${spent} dari ${cap} terpakai bulan ini"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",
