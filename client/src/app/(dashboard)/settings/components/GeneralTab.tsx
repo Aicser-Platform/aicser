@@ -21,6 +21,7 @@ import {
 } from '@/config/locales';
 import { notify } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { setVoiceRepliesKnown, voiceRepliesFrom } from '@/lib/voice/voiceReplies';
 import { setAiBuddyLook, useAiBuddyLook, type AiBuddyLook } from '@/lib/ai/buddyLook';
 import { AiBuddy } from '@/components/ai/AiBuddy';
 import type { TabComponentProps } from '../page';
@@ -34,6 +35,7 @@ type GeneralValues = {
   autoSave: boolean;
   notifications: boolean;
   dataSharing: boolean;
+  voiceReplies: boolean;
 };
 
 const DEFAULTS: GeneralValues = {
@@ -45,6 +47,7 @@ const DEFAULTS: GeneralValues = {
   autoSave: true,
   notifications: true,
   dataSharing: false,
+  voiceReplies: true,
 };
 
 const THEMES = ['light', 'dark', 'auto'] as const;
@@ -119,6 +122,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
             autoSave: (s.autoSave as boolean) ?? DEFAULTS.autoSave,
             notifications: (s.notifications as boolean) ?? DEFAULTS.notifications,
             dataSharing: (s.dataSharing as boolean) ?? DEFAULTS.dataSharing,
+            voiceReplies: voiceRepliesFrom(s),
           });
           persistThemeModeAndNotify(theme);
         }
@@ -225,6 +229,7 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
         window.dispatchEvent(new CustomEvent('aicser-locale-change', { detail: current.language }));
       }
       persistThemeModeAndNotify(current.theme || DEFAULTS.theme);
+      setVoiceRepliesKnown(current.voiceReplies);
       notify.success(t('saved'));
     } catch {
       notify.error(t('save_failed'));
@@ -342,6 +347,17 @@ export const GeneralTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
                 id="general-autosave"
                 checked={values.autoSave}
                 onCheckedChange={(autoSave) => patch({ autoSave })}
+              />
+            </Field>
+            <Field orientation="horizontal">
+              <FieldContent>
+                <FieldLabel htmlFor="general-voice-replies">{t('voice_replies')}</FieldLabel>
+                <FieldDescription>{t('voice_replies_tooltip')}</FieldDescription>
+              </FieldContent>
+              <Switch
+                id="general-voice-replies"
+                checked={values.voiceReplies}
+                onCheckedChange={(voiceReplies) => patch({ voiceReplies })}
               />
             </Field>
             <p className="m-0 text-sm text-muted-foreground">

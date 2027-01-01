@@ -400,6 +400,7 @@ class UserSettingsUpdate(BaseModel):
     emailUpdates: Optional[bool] = None
     marketingEmails: Optional[bool] = None
     dataSharing: Optional[bool] = None
+    voiceReplies: Optional[bool] = None
 
 
 class ApiKeyCreateRequest(BaseModel):
@@ -480,7 +481,7 @@ async def get_user_settings(
     try:
         all_kv = await _user_settings_repo.get_all_settings(str(user_id))
         # Coerce booleans for known keys
-        bool_keys = {"autoSave", "notifications", "emailUpdates", "marketingEmails", "dataSharing"}
+        bool_keys = {"autoSave", "notifications", "emailUpdates", "marketingEmails", "dataSharing", "voiceReplies"}
         out = {}
         for k, v in all_kv.items():
             if k in bool_keys and v is not None:

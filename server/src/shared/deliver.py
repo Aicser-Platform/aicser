@@ -107,6 +107,34 @@ async def telegram_to_user(user_id: Any, text: str, reply_markup: Optional[Dict[
     return bool(chat_id) and (await telegram_to_chat(chat_id, text, reply_markup, **({"html": True} if html else {}))) is not None
 
 
+async def telegram_audio_to_user(user_id: Any, audio: bytes, *, voice: bool = True, mime: str = "audio/ogg") -> bool:
+    """A spoken answer to a person's linked Telegram chat: a voice note (OGG/Opus) or, with ``voice=False``, an audio
+    file. False when the bot isn't set up, they haven't linked Telegram, or Telegram refused."""
+    token = _bot_token()
+    if not token or not user_id or not audio:
+        return False
+    from sqlalchemy import text as sql
+
+    from src.db.session import async_session
+
+    async with async_session() as db:
+        chat_id = (await db.execute(sql("SELECT telegram_chat_id FROM users WHERE id::text = :id"), {"id": str(user_id)})).scalar()
+    if not chat_id:
+        return False
+    field = "voice" if voice else "audio"
+    name = "answer.ogg" if voice else ("answer.wav" if "wav" in mime else "answer.mp3")
+    form = aiohttp.FormData()
+    form.add_field("chat_id", str(chat_id))
+    form.add_field(field, audio, filename=name, content_type=mime)
+    async with aiohttp.ClientSession() as session:
+        async with session.post(f"https://api.telegram.org/bot{token}/send{'Voice' if voice else 'Audio'}", data=form,
+                                timeout=aiohttp.ClientTimeout(total=60)) as resp:
+            if resp.status >= 400:
+                logger.error("Telegram send%s returned HTTP %s", "Voice" if voice else "Audio", resp.status)
+                return False
+    return True
+
+
 async def telegram_to_group(organization_id: Optional[str], group_id: Any, text: str) -> bool:
     """To a Telegram group or channel connected to this organization (Settings › Integrations › Telegram) and on.
     Never to another organization's group, and never without knowing whose it is."""
