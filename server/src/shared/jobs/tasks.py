@@ -1167,6 +1167,14 @@ async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             logger.exception("deliver_messages: reading mailboxes failed: %s", exc)
             out["mail_error"] = str(exc)
+    # Reminders the accounts switched on (someone waits; no reply to a mail), hourly.
+    if _abuse.first(f"jobs:msg_nudges:{now.strftime('%Y%m%d%H')}", 2 * 3600):
+        try:
+            from src.modules.messaging.nudges import run as nudges
+
+            out["reminders"] = await nudges()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("deliver_messages: reminders failed: %s", exc)
     # Once a day, on the first run at or after 04:00 UTC (a skipped or slow 04:00 tick no longer loses the day). The
     # claim lives in Redis, shared by every worker; it is given back when the work fails, so the next minute retries.
     if now.hour >= 4:

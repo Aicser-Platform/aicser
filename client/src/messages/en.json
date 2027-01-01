@@ -22912,7 +22912,14 @@
     "timeline_open": "Open in the inbox",
     "timeline_reply": "Reply",
     "timeline_via": "Reply on",
-    "timeline_window": "They haven't written lately on any app that allows a reply now. Answer from the customers inbox."
+    "timeline_window": "They haven't written lately on any app that allows a reply now. Answer from the customers inbox.",
+    "nudge_reply": "Remind when someone waits",
+    "nudge_reply_hint": "Once for each wait, to whoever looks after it, when they wrote last and nobody answered.",
+    "nudge_followup": "Remind when a mail gets no reply",
+    "nudge_followup_hint": "Once for each mail, to the person who sent it, when nothing came back.",
+    "nudge_off": "Off",
+    "nudge_hours": "After {n, plural, one {# hour} other {# hours}}",
+    "nudge_days": "After {n, plural, one {# day} other {# days}}"
   },
   "hours": {
     "title": "Opening hours",

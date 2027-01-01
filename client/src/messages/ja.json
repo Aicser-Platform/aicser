@@ -22912,7 +22912,14 @@
     "timeline_open": "受信箱で開く",
     "timeline_reply": "返信",
     "timeline_via": "返信先",
-    "timeline_window": "今返信できるアプリで最近の連絡がありません。顧客の受信箱から返信してください。"
+    "timeline_window": "今返信できるアプリで最近の連絡がありません。顧客の受信箱から返信してください。",
+    "nudge_reply": "待っている人がいるときに通知",
+    "nudge_reply_hint": "相手が最後に書いて誰も返信していないとき、担当者に待ちごとに一度だけ通知します。",
+    "nudge_followup": "メールに返信がないときに通知",
+    "nudge_followup_hint": "返信がないとき、送信した人にメールごとに一度だけ通知します。",
+    "nudge_off": "オフ",
+    "nudge_hours": "{n}時間後",
+    "nudge_days": "{n}日後"
   },
   "hours": {
     "title": "営業時間",

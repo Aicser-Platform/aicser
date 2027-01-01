@@ -22912,7 +22912,14 @@
     "timeline_open": "Im Posteingang öffnen",
     "timeline_reply": "Antworten",
     "timeline_via": "Antworten über",
-    "timeline_window": "In letzter Zeit kam nichts über eine App, die jetzt eine Antwort erlaubt. Antworten Sie im Kunden-Posteingang."
+    "timeline_window": "In letzter Zeit kam nichts über eine App, die jetzt eine Antwort erlaubt. Antworten Sie im Kunden-Posteingang.",
+    "nudge_reply": "Erinnern, wenn jemand wartet",
+    "nudge_reply_hint": "Einmal pro Wartezeit an die Zuständigen, wenn die Person zuletzt schrieb und niemand antwortete.",
+    "nudge_followup": "Erinnern, wenn eine E-Mail unbeantwortet bleibt",
+    "nudge_followup_hint": "Einmal pro E-Mail an die Person, die sie gesendet hat, wenn nichts zurückkam.",
+    "nudge_off": "Aus",
+    "nudge_hours": "Nach {n, plural, one {# Stunde} other {# Stunden}}",
+    "nudge_days": "Nach {n, plural, one {# Tag} other {# Tagen}}"
   },
   "hours": {
     "title": "Öffnungszeiten",

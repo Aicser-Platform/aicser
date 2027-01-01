@@ -22912,7 +22912,14 @@
     "timeline_open": "Ouvrir dans la boîte",
     "timeline_reply": "Répondre",
     "timeline_via": "Répondre via",
-    "timeline_window": "Aucun message récent sur une app qui permet de répondre maintenant. Répondez depuis la boîte clients."
+    "timeline_window": "Aucun message récent sur une app qui permet de répondre maintenant. Répondez depuis la boîte clients.",
+    "nudge_reply": "Rappeler quand quelqu'un attend",
+    "nudge_reply_hint": "Une fois par attente, à la personne qui s'en occupe, quand le client a écrit en dernier sans réponse.",
+    "nudge_followup": "Rappeler si un e-mail reste sans réponse",
+    "nudge_followup_hint": "Une fois par e-mail, à la personne qui l'a envoyé, quand rien n'est revenu.",
+    "nudge_off": "Désactivé",
+    "nudge_hours": "Après {n, plural, one {# heure} other {# heures}}",
+    "nudge_days": "Après {n, plural, one {# jour} other {# jours}}"
   },
   "hours": {
     "title": "Horaires d'ouverture",

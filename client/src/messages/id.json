@@ -22912,7 +22912,14 @@
     "timeline_open": "Buka di kotak masuk",
     "timeline_reply": "Balas",
     "timeline_via": "Balas lewat",
-    "timeline_window": "Belum ada pesan baru di aplikasi yang mengizinkan balasan sekarang. Balas dari kotak masuk pelanggan."
+    "timeline_window": "Belum ada pesan baru di aplikasi yang mengizinkan balasan sekarang. Balas dari kotak masuk pelanggan.",
+    "nudge_reply": "Ingatkan saat ada yang menunggu",
+    "nudge_reply_hint": "Sekali untuk setiap penantian, ke yang menangani, saat orang itu menulis terakhir dan belum dijawab.",
+    "nudge_followup": "Ingatkan jika email tidak dibalas",
+    "nudge_followup_hint": "Sekali untuk setiap email, ke pengirimnya, saat tidak ada balasan.",
+    "nudge_off": "Mati",
+    "nudge_hours": "Setelah {n} jam",
+    "nudge_days": "Setelah {n} hari"
   },
   "hours": {
     "title": "Jam buka",

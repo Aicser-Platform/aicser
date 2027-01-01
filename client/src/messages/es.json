@@ -22912,7 +22912,14 @@
     "timeline_open": "Abrir en la bandeja",
     "timeline_reply": "Responder",
     "timeline_via": "Responder por",
-    "timeline_window": "No han escrito hace poco por ninguna app que permita responder ahora. Responda desde la bandeja de clientes."
+    "timeline_window": "No han escrito hace poco por ninguna app que permita responder ahora. Responda desde la bandeja de clientes.",
+    "nudge_reply": "Avisar cuando alguien espera",
+    "nudge_reply_hint": "Una vez por espera, a quien lo atiende, cuando la persona escribió al final y nadie respondió.",
+    "nudge_followup": "Avisar si un correo no tiene respuesta",
+    "nudge_followup_hint": "Una vez por correo, a quien lo envió, cuando no llegó respuesta.",
+    "nudge_off": "Desactivado",
+    "nudge_hours": "Tras {n, plural, one {# hora} other {# horas}}",
+    "nudge_days": "Tras {n, plural, one {# día} other {# días}}"
   },
   "hours": {
     "title": "Horario",

@@ -22912,7 +22912,14 @@
     "timeline_open": "在收件箱中打开",
     "timeline_reply": "回复",
     "timeline_via": "回复渠道",
-    "timeline_window": "对方最近没有通过可立即回复的应用联系，请在客户收件箱中回复。"
+    "timeline_window": "对方最近没有通过可立即回复的应用联系，请在客户收件箱中回复。",
+    "nudge_reply": "有人等待时提醒",
+    "nudge_reply_hint": "对方最后发言且无人回复时，每次等待只提醒负责人一次。",
+    "nudge_followup": "邮件无回复时提醒",
+    "nudge_followup_hint": "没有回音时，每封邮件只提醒发件人一次。",
+    "nudge_off": "关闭",
+    "nudge_hours": "{n} 小时后",
+    "nudge_days": "{n} 天后"
   },
   "hours": {
     "title": "营业时间",

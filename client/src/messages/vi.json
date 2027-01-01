@@ -22912,7 +22912,14 @@
     "timeline_open": "Mở trong hộp thư",
     "timeline_reply": "Trả lời",
     "timeline_via": "Trả lời qua",
-    "timeline_window": "Gần đây họ không nhắn qua ứng dụng nào cho phép trả lời lúc này. Hãy trả lời từ hộp thư khách hàng."
+    "timeline_window": "Gần đây họ không nhắn qua ứng dụng nào cho phép trả lời lúc này. Hãy trả lời từ hộp thư khách hàng.",
+    "nudge_reply": "Nhắc khi có người chờ",
+    "nudge_reply_hint": "Một lần cho mỗi lần chờ, gửi người phụ trách, khi họ nhắn sau cùng mà chưa ai trả lời.",
+    "nudge_followup": "Nhắc khi thư không được trả lời",
+    "nudge_followup_hint": "Một lần cho mỗi thư, gửi người đã gửi, khi không có hồi âm.",
+    "nudge_off": "Tắt",
+    "nudge_hours": "Sau {n} giờ",
+    "nudge_days": "Sau {n} ngày"
   },
   "hours": {
     "title": "Giờ mở cửa",
