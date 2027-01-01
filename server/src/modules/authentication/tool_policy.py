@@ -26,6 +26,9 @@ ROUTES = {
     "authentication.desktop_handoff_redeem": hidden(_SIGNIN),
     **{f"authentication.passkeys_{n}": hidden(_SIGNIN) for n in ("list", "register_options", "register_verify", "rename",
                                                                   "remove", "login_options", "login_verify")},
+    **{f"authentication.{n}": hidden(_SIGNIN) for n in (
+        "sign_in_methods", "sign_in_methods_drop_telegram", "sign_in_methods_unlink",
+        "merge_start", "merge_preview", "merge_confirm")},
     "authentication.rbac.health_check": hidden("Health probe."),
     "authentication.rbac.list_permissions": hidden(_ROLES), "authentication.rbac.get_role_permissions": hidden(_ROLES),
     "authentication.rbac.assign_role": hidden(_ROLES), "authentication.rbac.revoke_role": hidden(_ROLES),

@@ -11,6 +11,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { SecurityForm } from './forms/SecurityForm';
 import { TwoFactorSetting } from './TwoFactorSetting';
 import { PasskeysSetting } from './PasskeysSetting';
+import { SignInMethodsSetting } from './SignInMethodsSetting';
 import type { TabComponentProps } from '../page';
 import type { SecurityFormValues } from '../types';
 import { plainError } from '@/lib/ui/plainError';
@@ -74,6 +75,7 @@ export const SecurityTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
       <Card className="max-w-xl">
         <CardContent className="flex flex-col gap-4">
           {twoStepRequired ? <Alert variant="warning" title={t('two_step_required_by_org')} /> : null}
+          <SignInMethodsSetting />
           <TwoFactorSetting />
           <PasskeysSetting />
           <SecurityForm values={values} onChange={(patch) => setValues((current) => ({ ...current, ...patch }))} />

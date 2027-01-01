@@ -156,3 +156,23 @@ async def test_link_route_refuses_an_expired_ticket():
     with pytest.raises(HTTPException) as err:
         await router.telegram_link(router.TelegramTicket(ticket="x" * 40), current_token={"sub": str(uuid.uuid4())})
     assert err.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_unlinking_refuses_when_telegram_is_the_only_way_in():
+    from src.modules.telegram.auth import disconnect_user
+
+    tg = _tg()
+    me = await _user(provider="telegram", provider_user_id=tg["id"], telegram_chat_id=tg["id"],
+                     telegram_status="connected")
+    try:
+        assert await disconnect_user(me) is False
+        assert (await _load(me)).telegram_chat_id == tg["id"]
+    finally:
+        await _cleanup(me, tg_id=tg["id"])
+    other = await _user(provider="ce", hashed_password="x", telegram_chat_id=tg["id"], telegram_status="connected")
+    try:
+        assert await disconnect_user(other) is True
+        assert (await _load(other)).telegram_chat_id is None
+    finally:
+        await _cleanup(other)

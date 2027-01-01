@@ -11,6 +11,8 @@ const PUBLIC_PATHS = [
   '/desktop-sign-in',
   // Linking a Telegram to an account, or making one (the page asks to sign in when needed).
   '/telegram-link',
+  // Bringing a second account into the one a person keeps (the page asks to sign in with it).
+  '/account-merge',
   '/logout',
   '/reset-password',
   '/api/auth/',

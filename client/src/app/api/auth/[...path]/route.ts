@@ -23,7 +23,9 @@ async function handle(
     upstreamPath === 'reset-password' ||
     // Single-use challenges and codes: a retry after the server answered would only fail.
     upstreamPath.startsWith('passkeys/') ||
-    upstreamPath.startsWith('desktop-handoff');
+    upstreamPath.startsWith('desktop-handoff') ||
+    upstreamPath.startsWith('merge/') ||
+    upstreamPath.startsWith('sign-in-methods');
 
   const headers = new Headers();
   headers.set('content-type', request.headers.get('content-type') ?? 'application/json');

@@ -3,6 +3,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
@@ -128,7 +129,10 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                             detail="Invalid email or password")
     await login_guard.clear(body.email, ip)
+    from src.modules.authentication.account_links import follow_merged
     from src.shared.security_policy import account_off
+
+    user = await follow_merged(db, user)  # a password account brought into another one opens that one
 
     if account_off(getattr(user, "is_active", None), getattr(user, "status", None)):
         await log_audit_event("login_blocked", category="security", user_id=str(user.id), action="login", ip_address=ip,
@@ -407,7 +411,13 @@ async def passkeys_remove(passkey_id: str, request: Request, db: AsyncSession = 
     from src.modules.authentication import passkeys as P
     from src.shared.middleware.audit_logger import log_audit_event
 
-    payload = await _person(request)
+    from src.modules.authentication import account_links as L
+
+    payload, user = await _me(request, db)
+    try:
+        await L.ensure_not_last(db, user, "passkey")
+    except L.LastWayIn as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     if not await P.remove(db, str(payload["sub"]), _uuid_or_404(passkey_id)):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This passkey is no longer here.")
     await log_audit_event("passkey_removed", category="security", user_id=str(payload["sub"]), action="passkey_remove",
@@ -467,6 +477,134 @@ async def passkeys_login_verify(body: PasskeyVerifyRequest, request: Request, re
     _set_auth_cookie(response, token)
     base = LoginResponse.model_validate(user, from_attributes=True).model_copy(update={"access_token": token})
     return base.model_dump(mode="json")
+
+
+# ── ways to sign in, and bringing in another account ─────────────────────────────────────────────────────────────
+
+MERGE_FRESH_S = 15 * 60
+
+
+class MergeTicketRequest(BaseModel):
+    ticket: str = Field(min_length=20, max_length=2048)
+
+
+async def _me(request: Request, db: AsyncSession):
+    payload = await _person(request)
+    user = await get_user_by_id(db, str(payload["sub"]))
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Please sign in again.")
+    return payload, user
+
+
+@router.get("/auth/sign-in-methods")
+async def sign_in_methods(request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import account_links as L
+
+    _, user = await _me(request, db)
+    return await L.ways_in(db, user)
+
+
+@router.delete("/auth/sign-in-methods/telegram")
+async def sign_in_methods_drop_telegram(request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import account_links as L
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    _, user = await _me(request, db)
+    if not user.telegram_chat_id:
+        return {"ok": True}
+    try:
+        await L.unlink_telegram(db, user)
+    except L.LastWayIn as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    await log_audit_event("telegram_unlinked", category="security", user_id=str(user.id), action="telegram_unlink",
+                          ip_address=abuse.address(request) or None)
+    return {"ok": True}
+
+
+@router.delete("/auth/sign-in-methods/linked/{linked_id}")
+async def sign_in_methods_unlink(linked_id: str, request: Request,
+                                 db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import account_links as L
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    _, user = await _me(request, db)
+    try:
+        done = await L.unlink_account(db, user, linked_id)
+    except L.LastWayIn as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    if not done:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This sign-in is no longer linked.")
+    await log_audit_event("account_unlinked", category="security", user_id=str(user.id), action="account_unlink",
+                          resource_type="user", resource_id=linked_id, ip_address=abuse.address(request) or None)
+    return {"ok": True}
+
+
+@router.post("/auth/merge/start")
+async def merge_start(request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """A ticket for bringing another account into this one (10 minutes, once)."""
+    from src.modules.authentication import account_links as L
+
+    _reject_if_passkeys_off()
+    _, user = await _me(request, db)
+    return {"ticket": L.start(str(user.id)), "expires_in": L.MERGE_TTL_S}
+
+
+def _fresh_or_refuse(payload: Dict[str, Any]) -> None:
+    import time as _time
+
+    signed_in = payload.get("auth_time") or payload.get("iat") or 0
+    if int(_time.time()) - int(signed_in) > MERGE_FRESH_S:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Sign in again with this account to continue.")
+
+
+@router.post("/auth/merge/preview")
+async def merge_preview(body: MergeTicketRequest, request: Request,
+                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import account_links as L
+
+    _reject_if_passkeys_off()
+    payload, user = await _me(request, db)
+    try:
+        if L.read(body.ticket)["keep"] == str(user.id):
+            return {"same_account": True}
+        out = await L.preview(db, body.ticket, str(user.id))
+    except L.MergeError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    import time as _time
+
+    signed_in = payload.get("auth_time") or payload.get("iat") or 0
+    out["sign_in_again"] = int(_time.time()) - int(signed_in) > MERGE_FRESH_S
+    return out
+
+
+@router.post("/auth/merge/confirm")
+async def merge_confirm(body: MergeTicketRequest, request: Request, response: Response,
+                        db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Bring the signed-in account into the one that made the ticket. This session ends; sign in to the kept one."""
+    from src.modules.authentication import account_links as L
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    _reject_if_passkeys_off()
+    payload, user = await _me(request, db)
+    _fresh_or_refuse(payload)
+    try:
+        out = await L.merge(db, body.ticket, str(user.id))
+    except L.MergeError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except DBAPIError as exc:
+        await db.rollback()
+        logger.warning("account merge rolled back: %s", type(exc).__name__)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            detail="Nothing was changed. Try again in a minute.") from exc
+    ip = abuse.address(request) or None
+    for who in (out["target_id"], out["source_id"]):
+        await log_audit_event("account_merged", category="security", user_id=who, action="account_merge",
+                              resource_type="user", resource_id=out["source_id"], ip_address=ip,
+                              metadata={"into": out["target_id"], "moved": out["moved"], "kept": out["kept"]})
+    clear_auth_token_cookie(response)
+    return {"ok": True, "keep": out["keep"], "telegram": out["telegram"]}
 
 
 class PasswordCheckRequest(BaseModel):

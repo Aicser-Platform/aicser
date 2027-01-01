@@ -26,6 +26,7 @@ import {
   removePasskey,
   renamePasskey,
 } from '@/lib/auth/passkeys';
+import { isLastWay } from '@/lib/auth/accountLinks';
 
 /** Passkeys on this account: add one from this device, rename or remove them. */
 export function PasskeysSetting() {
@@ -68,7 +69,7 @@ export function PasskeysSetting() {
       setRemoving(null);
       load();
     } catch (e) {
-      notify.error(plainError(e, t('passkeys_failed')));
+      notify.error(isLastWay(e) ? t('ways_last') : plainError(e, t('passkeys_failed')));
     } finally {
       setBusy(false);
     }
