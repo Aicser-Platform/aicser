@@ -1167,6 +1167,13 @@ async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as exc:  # noqa: BLE001
             logger.exception("deliver_messages: reading mailboxes failed: %s", exc)
             out["mail_error"] = str(exc)
+    # Approved email campaigns: their next people, within each mailbox's daily limit.
+    try:
+        from src.modules.messaging.mail_campaigns import run_due as campaigns_due
+
+        out["campaign_mail"] = await campaigns_due()
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("deliver_messages: email campaigns failed: %s", exc)
     # Reminders the accounts switched on (someone waits; no reply to a mail), hourly.
     if _abuse.first(f"jobs:msg_nudges:{now.strftime('%Y%m%d%H')}", 2 * 3600):
         try:
