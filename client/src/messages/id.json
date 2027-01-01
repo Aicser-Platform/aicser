@@ -22900,7 +22900,19 @@
     "compose_send": "Kirim",
     "compose_sent": "Terkirim. Balasan masuk ke kotak masuk pelanggan.",
     "compose_pending": "Menunggu persetujuan seseorang di kotak masuk pelanggan.",
-    "compose_not_sent": "Tidak terkirim."
+    "compose_not_sent": "Tidak terkirim.",
+    "leads_app": "Orang baru masuk ke",
+    "leads_off": "Tidak ke mana pun (mati)",
+    "leads_app_hint": "Orang yang sudah ada di CRM (telepon, email, atau Telegram sama) ditautkan ke datanya; selainnya menjadi prospek baru.",
+    "ask_number": "Minta nomor orang baru",
+    "ask_number_hint": "Sekali, setelah jawaban pertama, dengan tombol Telegram sendiri; bersifat opsional. Obrolannya lalu tergabung ke data dengan nomor itu.",
+    "timeline": "Pesan",
+    "timeline_file": "Sebuah file",
+    "timeline_not_sent": "Tidak terkirim",
+    "timeline_open": "Buka di kotak masuk",
+    "timeline_reply": "Balas",
+    "timeline_via": "Balas lewat",
+    "timeline_window": "Belum ada pesan baru di aplikasi yang mengizinkan balasan sekarang. Balas dari kotak masuk pelanggan."
   },
   "hours": {
     "title": "Jam buka",

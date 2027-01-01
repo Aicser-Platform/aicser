@@ -22900,7 +22900,19 @@
     "compose_send": "送信",
     "compose_sent": "送信しました。返信は顧客の受信箱に届きます。",
     "compose_pending": "顧客の受信箱で承認を待っています。",
-    "compose_not_sent": "送信されませんでした。"
+    "compose_not_sent": "送信されませんでした。",
+    "leads_app": "新しい人の登録先",
+    "leads_off": "登録しない（オフ）",
+    "leads_app_hint": "CRM にすでにいる人（同じ電話、メール、Telegram）はその記録に紐づき、それ以外は新しいリードになります。",
+    "ask_number": "新しい人に電話番号を尋ねる",
+    "ask_number_hint": "最初の返信の後に一度だけ、Telegram のボタンで尋ねます（任意）。以後のチャットはその番号の記録にまとまります。",
+    "timeline": "メッセージ",
+    "timeline_file": "ファイル",
+    "timeline_not_sent": "未送信",
+    "timeline_open": "受信箱で開く",
+    "timeline_reply": "返信",
+    "timeline_via": "返信先",
+    "timeline_window": "今返信できるアプリで最近の連絡がありません。顧客の受信箱から返信してください。"
   },
   "hours": {
     "title": "営業時間",

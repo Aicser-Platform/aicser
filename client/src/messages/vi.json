@@ -22900,7 +22900,19 @@
     "compose_send": "Gửi",
     "compose_sent": "Đã gửi. Thư trả lời sẽ về hộp thư khách hàng.",
     "compose_pending": "Đang chờ người duyệt trong hộp thư khách hàng.",
-    "compose_not_sent": "Chưa gửi."
+    "compose_not_sent": "Chưa gửi.",
+    "leads_app": "Người mới vào",
+    "leads_off": "Không vào đâu (tắt)",
+    "leads_app_hint": "Người đã có trong CRM (cùng số điện thoại, email hoặc Telegram) được liên kết với hồ sơ; người khác thành khách tiềm năng mới.",
+    "ask_number": "Hỏi số điện thoại của người mới",
+    "ask_number_hint": "Một lần, sau câu trả lời đầu tiên, bằng nút của Telegram; không bắt buộc. Sau đó trò chuyện gộp vào hồ sơ có số đó.",
+    "timeline": "Tin nhắn",
+    "timeline_file": "Một tệp",
+    "timeline_not_sent": "Chưa gửi",
+    "timeline_open": "Mở trong hộp thư",
+    "timeline_reply": "Trả lời",
+    "timeline_via": "Trả lời qua",
+    "timeline_window": "Gần đây họ không nhắn qua ứng dụng nào cho phép trả lời lúc này. Hãy trả lời từ hộp thư khách hàng."
   },
   "hours": {
     "title": "Giờ mở cửa",

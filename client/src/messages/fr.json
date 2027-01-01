@@ -22900,7 +22900,19 @@
     "compose_send": "Envoyer",
     "compose_sent": "Envoyé. Les réponses arrivent dans la boîte clients.",
     "compose_pending": "En attente de validation dans la boîte clients.",
-    "compose_not_sent": "Non envoyé."
+    "compose_not_sent": "Non envoyé.",
+    "leads_app": "Les nouvelles personnes vont dans",
+    "leads_off": "Nulle part (désactivé)",
+    "leads_app_hint": "Une personne déjà dans le CRM (même téléphone, e-mail ou Telegram) est liée à sa fiche ; les autres deviennent de nouveaux prospects.",
+    "ask_number": "Demander leur numéro aux nouvelles personnes",
+    "ask_number_hint": "Une fois, après la première réponse, avec le bouton de Telegram ; c'est facultatif. Ses discussions rejoignent la fiche avec ce numéro.",
+    "timeline": "Messages",
+    "timeline_file": "Un fichier",
+    "timeline_not_sent": "Non envoyé",
+    "timeline_open": "Ouvrir dans la boîte",
+    "timeline_reply": "Répondre",
+    "timeline_via": "Répondre via",
+    "timeline_window": "Aucun message récent sur une app qui permet de répondre maintenant. Répondez depuis la boîte clients."
   },
   "hours": {
     "title": "Horaires d'ouverture",

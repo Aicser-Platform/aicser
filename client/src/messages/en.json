@@ -22900,7 +22900,19 @@
     "compose_send": "Send",
     "compose_sent": "Sent. Replies come back to the customers inbox.",
     "compose_pending": "Waiting for a person to approve it in the customers inbox.",
-    "compose_not_sent": "Not sent."
+    "compose_not_sent": "Not sent.",
+    "leads_app": "New people go to",
+    "leads_off": "Nowhere (off)",
+    "leads_app_hint": "Someone the CRM already has (same phone, email or Telegram) is linked to their record; anyone else becomes a new lead.",
+    "ask_number": "Ask new people for their number",
+    "ask_number_hint": "Once, after the first answer, with Telegram's own button; it's optional for them. Their chats then join the record with that number.",
+    "timeline": "Messages",
+    "timeline_file": "A file",
+    "timeline_not_sent": "Not sent",
+    "timeline_open": "Open in the inbox",
+    "timeline_reply": "Reply",
+    "timeline_via": "Reply on",
+    "timeline_window": "They haven't written lately on any app that allows a reply now. Answer from the customers inbox."
   },
   "hours": {
     "title": "Opening hours",

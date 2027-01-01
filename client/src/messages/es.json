@@ -22900,7 +22900,19 @@
     "compose_send": "Enviar",
     "compose_sent": "Enviado. Las respuestas llegan a la bandeja de clientes.",
     "compose_pending": "Espera la aprobación de una persona en la bandeja de clientes.",
-    "compose_not_sent": "No enviado."
+    "compose_not_sent": "No enviado.",
+    "leads_app": "Las personas nuevas van a",
+    "leads_off": "A ningún sitio (desactivado)",
+    "leads_app_hint": "Quien ya está en el CRM (mismo teléfono, correo o Telegram) se vincula a su ficha; el resto se convierte en un nuevo prospecto.",
+    "ask_number": "Pedir el número a las personas nuevas",
+    "ask_number_hint": "Una vez, tras la primera respuesta, con el botón propio de Telegram; es opcional. Sus chats se unen a la ficha con ese número.",
+    "timeline": "Mensajes",
+    "timeline_file": "Un archivo",
+    "timeline_not_sent": "No enviado",
+    "timeline_open": "Abrir en la bandeja",
+    "timeline_reply": "Responder",
+    "timeline_via": "Responder por",
+    "timeline_window": "No han escrito hace poco por ninguna app que permita responder ahora. Responda desde la bandeja de clientes."
   },
   "hours": {
     "title": "Horario",

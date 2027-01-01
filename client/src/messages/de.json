@@ -22900,7 +22900,19 @@
     "compose_send": "Senden",
     "compose_sent": "Gesendet. Antworten kommen in den Kunden-Posteingang.",
     "compose_pending": "Wartet auf Freigabe im Kunden-Posteingang.",
-    "compose_not_sent": "Nicht gesendet."
+    "compose_not_sent": "Nicht gesendet.",
+    "leads_app": "Neue Personen kommen in",
+    "leads_off": "Nirgends (aus)",
+    "leads_app_hint": "Wer schon im CRM ist (gleiche Telefonnummer, E-Mail oder Telegram), wird verknüpft; alle anderen werden neue Leads.",
+    "ask_number": "Neue Personen nach ihrer Nummer fragen",
+    "ask_number_hint": "Einmal, nach der ersten Antwort, mit Telegrams eigener Schaltfläche; freiwillig. Ihre Chats kommen dann zum Datensatz mit dieser Nummer.",
+    "timeline": "Nachrichten",
+    "timeline_file": "Eine Datei",
+    "timeline_not_sent": "Nicht gesendet",
+    "timeline_open": "Im Posteingang öffnen",
+    "timeline_reply": "Antworten",
+    "timeline_via": "Antworten über",
+    "timeline_window": "In letzter Zeit kam nichts über eine App, die jetzt eine Antwort erlaubt. Antworten Sie im Kunden-Posteingang."
   },
   "hours": {
     "title": "Öffnungszeiten",

@@ -22900,7 +22900,19 @@
     "compose_send": "发送",
     "compose_sent": "已发送。回复会进入客户收件箱。",
     "compose_pending": "正在客户收件箱中等待人工批准。",
-    "compose_not_sent": "未发送。"
+    "compose_not_sent": "未发送。",
+    "leads_app": "新联系人进入",
+    "leads_off": "不进入（关闭）",
+    "leads_app_hint": "CRM 中已有的人（相同电话、邮箱或 Telegram）会关联到其记录，其他人成为新的潜在客户。",
+    "ask_number": "向新联系人询问电话号码",
+    "ask_number_hint": "在第一次回复后用 Telegram 自带按钮询问一次，对方可自愿提供。之后其聊天会并入该号码的记录。",
+    "timeline": "消息",
+    "timeline_file": "一个文件",
+    "timeline_not_sent": "未发送",
+    "timeline_open": "在收件箱中打开",
+    "timeline_reply": "回复",
+    "timeline_via": "回复渠道",
+    "timeline_window": "对方最近没有通过可立即回复的应用联系，请在客户收件箱中回复。"
   },
   "hours": {
     "title": "营业时间",
