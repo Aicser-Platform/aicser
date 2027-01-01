@@ -99,6 +99,35 @@ Outgoing connections (AI providers, databases, warehouses, mail) use the image's
 hybrid first and falls back to classic TLS 1.3 or 1.2 when the other side doesn't support it. Check a host with
 `openssl s_client -groups X25519MLKEM768 -connect app.example.com:443` (it fails if the host can't negotiate it).
 
+## Organizations' addresses
+
+An organization's shop, page or form can have its own address: a free `name.<AISER_SITES_DOMAIN>`, or a host under a
+domain it proved it owns (Settings › Domains: a TXT record at `_aicser.<domain>`). Set `AISER_APP_HOSTS` on the web
+app to its own hosts; any other host is then served as the organization's page (only that page, its own paths, paying
+and the customer page; the app itself is never reachable there).
+
+- DNS: a wildcard `*.<AISER_SITES_DOMAIN>` and `sites.<AISER_SITES_DOMAIN>` to the web app. Organizations point their
+  host's CNAME at `sites.<AISER_SITES_DOMAIN>` (or `AISER_SITES_TARGET`); an apex name uses the same A/AAAA records.
+- Certificates: issue them on demand, and only for hosts Aicser serves, by asking the server first:
+
+```caddyfile
+{
+    on_demand_tls {
+        ask http://server:8000/api/sites/tls-ask
+    }
+}
+https:// {
+    tls {
+        on_demand
+    }
+    reverse_proxy web:3000
+}
+```
+
+  On the hosted cloud, Cloudflare for SaaS (custom hostnames) does the same in front of the web app.
+- Mail as an organization's domain goes through Resend (`RESEND_API_KEY`): turning it on for a proven domain adds the
+  domain there and shows the records to set (DKIM, SPF, bounces; MX when it receives mail too).
+
 ## Capacity
 
 One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at

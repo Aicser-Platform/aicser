@@ -14,8 +14,7 @@ import {
   Puzzle,
   ShieldCheck,
   Users,
-  User,
-} from 'lucide-react';
+  User, Globe } from 'lucide-react';
 
 /** In a trial workspace (Try Aicser): what a visitor can use. Running an organization (team, audit, billing,
  * integrations, governance) comes once they keep the workspace. */
@@ -55,6 +54,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     pages: [
       { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <Building2 />, keys: ['organization', 'branding', 'menu', 'license'] },
       { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'private-projects', 'identity'] },
+      { id: 'domains', label: 'Domains', description: 'Your own addresses for shops, pages and forms, and mail as your domain', icon: <Globe />, keys: ['domains'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],

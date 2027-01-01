@@ -84,6 +84,10 @@ const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
   { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
+const DomainsTab = nextDynamic(
+  (() => import('@/ee-lazy/DomainsSettingsTab').then((m) => ({ default: m.DomainsSettingsTab }))) as any,
+  { ssr: false, loading: () => <SettingsTabLoading /> }
+) as React.ComponentType<TabComponentProps>;
 const BrandingTab = nextDynamic(
   (() => import('@/ee-lazy/BrandingSettingsTab').then((m) => ({ default: m.BrandingSettingsTab }))) as any,
   { ssr: false, loading: () => <SettingsTabLoading /> }
@@ -303,6 +307,15 @@ const NAV_GROUPS: NavGroup[] = [
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: OrganizationTab,
         description: 'Name, icon, country and company profile',
+      },
+      {
+        key: 'domains',
+        label: 'Domains',
+        icon: <Globe />,
+        eeOnly: true,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: DomainsTab,
+        description: 'Your own addresses for shops, pages and forms, and mail as your domain',
       },
       {
         key: 'branding',
