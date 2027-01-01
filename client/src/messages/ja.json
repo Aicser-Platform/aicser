@@ -22941,7 +22941,8 @@
     "connect_mine": "自分のメールボックスを接続",
     "mail_mine_hint": "お客様からのメールは顧客受信箱に届きます。このメールボックスを読めるのはあなただけで、管理者は読めません。",
     "personal_mailbox": "個人用",
-    "personal_mailbox_hint": "メンバー個人のメールボックスです。読めるのは本人だけで、接続の解除はできます。"
+    "personal_mailbox_hint": "メンバー個人のメールボックスです。読めるのは本人だけで、接続の解除はできます。",
+    "mail_usage": "今月：含まれる {included} 通のうち {used} 通を送信済み。それ以降は 1 通ごとに {credits} クレジットを使います。"
   },
   "hours": {
     "title": "営業時間",
@@ -25111,7 +25112,8 @@
     "stopped": "停止しました。これ以上は送信されません。",
     "discarded": "キャンペーンを破棄しました。",
     "stop": "送信を停止",
-    "discard": "破棄"
+    "discard": "破棄",
+    "credits_estimate": "今月の含まれるメールを使い切った後、約 {n} クレジットを使います。"
   },
   "calendar_settings": {
     "title": "あなたのカレンダー",

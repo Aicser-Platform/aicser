@@ -146,6 +146,12 @@ link. A mailbox sends at most its daily limit (default 400, or 1,000 for Aicser 
 It pauses itself when more than 5% of a week's mail bounces or more than 0.3% is marked as spam (from 50 mails), and its
 owner is told.
 
+Aicser mail on the hosted service is priced in `pricing/plans.py`: each plan includes `HOSTED_MAIL_INCLUDED` mails a
+calendar month (Free 100, Pro and Shop 1,000, Team 5,000, Enterprise 20,000); past that each mail sent spends
+`HOSTED_MAIL_CREDITS_PER_MAIL` credits (1, about $0.013 at the lowest credit price against about $0.001 at Resend, so
+over 90% margin). Only mail that went out counts. Without credits a mail is not sent and says why, and a campaign waits;
+admins are told once a month per campaign. Own mailboxes and self-hosted servers are never charged.
+
 ## Capacity
 
 One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at

@@ -131,3 +131,70 @@ async def test_a_campaign_sent_back_is_a_draft_again_and_a_finished_one_stays(db
     gone = await MC.cancel(back)
     with pytest.raises(MC.CampaignError):
         await MC.cancel(gone)
+
+
+async def test_aicser_mail_past_the_monthly_allowance_spends_credits_and_waits_without_them(db, monkeypatch):
+    maker, _ = db
+    from src.modules.messaging import mail_campaigns as MC
+    from src.modules.messaging import mail_usage as MU
+    from src.modules.messaging import store as S
+    from src.modules.messaging.adapters import email as E
+    from src.modules.messaging.send import send
+
+    balance, spent, told = {"credits": 0}, [], []
+
+    async def check(org, credits, db_, user_id=None):
+        return balance["credits"] >= credits, balance["credits"], 0, "pro"
+
+    async def track(org, credits, db_, user_id=None):
+        balance["credits"] -= credits
+        spent.append(credits)
+        return True, "pro"
+
+    async def included(org):
+        return 1
+
+    async def hosted(account, to, msg, out):
+        return "pm-" + uuid.uuid4().hex[:6]
+
+    async def tell(org, **k):
+        told.append(k["key"])
+        return 1
+
+    monkeypatch.setattr("src.modules.pricing.usage_tracker.check_ai_credit_limit", check)
+    monkeypatch.setattr("src.modules.pricing.usage_tracker.track_ai_credits", track)
+    monkeypatch.setattr("src.core.deployment_mode.is_self_host_deployment", lambda: False)
+    monkeypatch.setattr("src.modules.notifications.notices.notify_org_admins", tell)
+    monkeypatch.setattr(MU, "included", included)
+    monkeypatch.setattr(E, "_hosted_send", hosted)
+
+    box = await S.create_account(ORG, USER, provider="email", name="Hello", external_id=f"hello-{TAG}@shop.test", address=None,
+                                 credentials={"kind": "hosted"}, settings={"daily_limit": 10})
+    own = await S.create_account(ORG, USER, provider="email", name="Own", external_id=f"own-{TAG}@shop.test", address=None,
+                                 credentials={"kind": "smtp", "smtp_host": "smtp.shop.test", "password": "p"})
+    assert MU.charged(box) and not MU.charged(own)
+    assert await MU.estimate(ORG, 3) == 2  # one still included this month
+
+    t1 = await S.thread_for(box, await S.contact_for(box, addr(1)), topic="mail:a")
+    assert (await send(t1["id"], text_="Hi", purpose="reply", sender="person", user_id=USER))["status"] == "sent"
+    assert spent == [] and (await MU.month(ORG))["used"] == 1  # inside the allowance: free
+
+    t3 = await S.thread_for(box, await S.contact_for(box, addr(3)), topic="mail:b")
+    got = await send(t3["id"], text_="Hi again", purpose="reply", sender="person", user_id=USER)
+    assert got["status"] == "blocked" and got["code"] == "credits" and got["reason"] == MU.NO_CREDITS
+
+    c = await MC.save(ORG, USER, account=box, name="", subject="News", body="News.", audience={"app_id": "x", "entity": "contacts"})
+    c = await MC.approve(await MC.submit(c, actor=None), ADMIN, attested=True)
+    told.clear()
+    assert await MC.run_due() == 0 and len(told) == 1  # waits; admins are told, under one key a month
+    assert await MC.run_due() == 0 and told[0] == told[1] and told[0].startswith("msg-campaign-credits:")
+
+    balance["credits"] = 5
+    assert (await send(t3["id"], text_="Hi again", purpose="reply", sender="person", user_id=USER))["status"] == "sent"
+    assert spent == [1] and balance["credits"] == 4
+
+    # Mail from the organization's own server never counts.
+    t_own = await S.thread_for(own, await S.contact_for(own, addr(1)), topic="mail:c")
+    balance["credits"] = 0
+    assert (await send(t_own["id"], text_="From our own server", purpose="reply", sender="person", user_id=USER))["status"] == "sent"
+    assert spent == [1]

@@ -22941,7 +22941,8 @@
     "connect_mine": "Mein Postfach verbinden",
     "mail_mine_hint": "Mails von Kundschaft landen in Ihrem Kundeneingang. Nur Sie lesen dieses Postfach, Admins nicht.",
     "personal_mailbox": "Persönlich",
-    "personal_mailbox_hint": "Das eigene Postfach eines Mitglieds: nur diese Person liest es. Sie können es trennen."
+    "personal_mailbox_hint": "Das eigene Postfach eines Mitglieds: nur diese Person liest es. Sie können es trennen.",
+    "mail_usage": "Diesen Monat: {used} von {included} inklusiven Mails gesendet. Danach kostet jede Mail {credits, plural, one {# Credit} other {# Credits}}."
   },
   "hours": {
     "title": "Öffnungszeiten",
@@ -25110,7 +25111,8 @@
     "stopped": "Gestoppt; es geht nichts mehr raus.",
     "discarded": "Kampagne verworfen.",
     "stop": "Senden stoppen",
-    "discard": "Verwerfen"
+    "discard": "Verwerfen",
+    "credits_estimate": "Verbraucht etwa {n, plural, one {# Credit} other {# Credits}}, sobald die inklusiven Mails dieses Monats aufgebraucht sind."
   },
   "calendar_settings": {
     "title": "Ihr Kalender",

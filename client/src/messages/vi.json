@@ -22941,7 +22941,8 @@
     "connect_mine": "Kết nối hộp thư của tôi",
     "mail_mine_hint": "Thư của khách vào hộp thư khách hàng của bạn. Chỉ bạn đọc hộp thư này, quản trị viên thì không.",
     "personal_mailbox": "Cá nhân",
-    "personal_mailbox_hint": "Hộp thư riêng của một thành viên: chỉ họ đọc. Bạn có thể ngắt kết nối."
+    "personal_mailbox_hint": "Hộp thư riêng của một thành viên: chỉ họ đọc. Bạn có thể ngắt kết nối.",
+    "mail_usage": "Tháng này: đã gửi {used} trên {included} thư được bao gồm. Sau đó, mỗi thư dùng {credits} tín dụng."
   },
   "hours": {
     "title": "Giờ mở cửa",
@@ -25110,7 +25111,8 @@
     "stopped": "Đã dừng; không gửi thêm.",
     "discarded": "Đã bỏ chiến dịch.",
     "stop": "Dừng gửi",
-    "discard": "Bỏ"
+    "discard": "Bỏ",
+    "credits_estimate": "Dùng khoảng {n} tín dụng, sau khi hết thư được bao gồm của tháng này."
   },
   "calendar_settings": {
     "title": "Lịch của bạn",

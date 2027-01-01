@@ -22941,7 +22941,8 @@
     "connect_mine": "Connect my mailbox",
     "mail_mine_hint": "Mail from customers lands in your customer inbox. Only you read this mailbox; admins don't.",
     "personal_mailbox": "Personal",
-    "personal_mailbox_hint": "A member's own mailbox: only they read it. You can disconnect it."
+    "personal_mailbox_hint": "A member's own mailbox: only they read it. You can disconnect it.",
+    "mail_usage": "This month: {used} of {included} included mails sent. After that, each mail uses {credits, plural, one {# credit} other {# credits}}."
   },
   "hours": {
     "title": "Opening hours",
@@ -25110,7 +25111,8 @@
     "stopped": "Stopped; nothing more goes out.",
     "discarded": "Campaign discarded.",
     "stop": "Stop sending",
-    "discard": "Discard"
+    "discard": "Discard",
+    "credits_estimate": "Uses about {n, plural, one {# credit} other {# credits}}, once this month's included mail is used."
   },
   "calendar_settings": {
     "title": "Your calendar",

@@ -22941,7 +22941,8 @@
     "connect_mine": "Conectar mi buzón",
     "mail_mine_hint": "El correo de clientes llega a tu bandeja de clientes. Solo tú lees este buzón; los administradores no.",
     "personal_mailbox": "Personal",
-    "personal_mailbox_hint": "El buzón propio de un miembro: solo esa persona lo lee. Puedes desconectarlo."
+    "personal_mailbox_hint": "El buzón propio de un miembro: solo esa persona lo lee. Puedes desconectarlo.",
+    "mail_usage": "Este mes: {used} de {included} correos incluidos enviados. Después, cada correo usa {credits, plural, one {# crédito} other {# créditos}}."
   },
   "hours": {
     "title": "Horario",
@@ -25110,7 +25111,8 @@
     "stopped": "Detenida; no sale nada más.",
     "discarded": "Campaña descartada.",
     "stop": "Detener el envío",
-    "discard": "Descartar"
+    "discard": "Descartar",
+    "credits_estimate": "Usa unos {n, plural, one {# crédito} other {# créditos}}, cuando se acaben los correos incluidos de este mes."
   },
   "calendar_settings": {
     "title": "Tu calendario",

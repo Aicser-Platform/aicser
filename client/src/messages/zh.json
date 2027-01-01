@@ -22941,7 +22941,8 @@
     "connect_mine": "连接我的邮箱",
     "mail_mine_hint": "客户来信会进入你的客户收件箱。只有你能读这个邮箱，管理员不能。",
     "personal_mailbox": "个人",
-    "personal_mailbox_hint": "成员自己的邮箱：只有本人能读。你可以断开它。"
+    "personal_mailbox_hint": "成员自己的邮箱：只有本人能读。你可以断开它。",
+    "mail_usage": "本月：已发送 {used} 封，套餐含 {included} 封。超出后每封邮件使用 {credits} 个积分。"
   },
   "hours": {
     "title": "营业时间",
@@ -25110,7 +25111,8 @@
     "stopped": "已停止；不会再发送。",
     "discarded": "已放弃活动。",
     "stop": "停止发送",
-    "discard": "放弃"
+    "discard": "放弃",
+    "credits_estimate": "本月所含邮件用完后，约使用 {n} 个积分。"
   },
   "calendar_settings": {
     "title": "你的日历",

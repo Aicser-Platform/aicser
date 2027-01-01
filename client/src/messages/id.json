@@ -22941,7 +22941,8 @@
     "connect_mine": "Hubungkan kotak surat saya",
     "mail_mine_hint": "Email dari pelanggan masuk ke kotak masuk pelanggan Anda. Hanya Anda yang membaca kotak ini, admin tidak.",
     "personal_mailbox": "Pribadi",
-    "personal_mailbox_hint": "Kotak surat milik seorang anggota: hanya dia yang membacanya. Anda bisa memutuskannya."
+    "personal_mailbox_hint": "Kotak surat milik seorang anggota: hanya dia yang membacanya. Anda bisa memutuskannya.",
+    "mail_usage": "Bulan ini: {used} dari {included} email yang termasuk sudah terkirim. Setelah itu, setiap email memakai {credits} kredit."
   },
   "hours": {
     "title": "Jam buka",
@@ -25110,7 +25111,8 @@
     "stopped": "Dihentikan; tidak ada lagi yang dikirim.",
     "discarded": "Kampanye dibuang.",
     "stop": "Hentikan pengiriman",
-    "discard": "Buang"
+    "discard": "Buang",
+    "credits_estimate": "Memakai sekitar {n} kredit, setelah email yang termasuk bulan ini habis."
   },
   "calendar_settings": {
     "title": "Kalender Anda",

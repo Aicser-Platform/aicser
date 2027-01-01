@@ -22941,7 +22941,8 @@
     "connect_mine": "Connecter ma boîte mail",
     "mail_mine_hint": "Les e-mails des clients arrivent dans votre boîte clients. Vous seul lisez cette boîte, pas les administrateurs.",
     "personal_mailbox": "Personnel",
-    "personal_mailbox_hint": "La boîte mail personnelle d'un membre : lui seul la lit. Vous pouvez la déconnecter."
+    "personal_mailbox_hint": "La boîte mail personnelle d'un membre : lui seul la lit. Vous pouvez la déconnecter.",
+    "mail_usage": "Ce mois-ci : {used} sur {included} e-mails inclus envoyés. Ensuite, chaque e-mail utilise {credits, plural, one {# crédit} other {# crédits}}."
   },
   "hours": {
     "title": "Horaires d'ouverture",
@@ -25110,7 +25111,8 @@
     "stopped": "Arrêtée ; plus rien ne part.",
     "discarded": "Campagne abandonnée.",
     "stop": "Arrêter l'envoi",
-    "discard": "Abandonner"
+    "discard": "Abandonner",
+    "credits_estimate": "Utilise environ {n, plural, one {# crédit} other {# crédits}}, une fois les e-mails inclus de ce mois épuisés."
   },
   "calendar_settings": {
     "title": "Votre agenda",
