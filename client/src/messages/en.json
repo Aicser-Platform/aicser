@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "Stopped news",
     "mail_none_mine": "No mailbox of your own yet.",
     "connect_mine": "Connect my mailbox",
-    "mail_mine_hint": "Mail from customers lands in your customer inbox. Only you read this mailbox; admins don't.",
+    "mail_mine_hint": "Mail from customers lands in your customer inbox. Only you read this mailbox.",
     "personal_mailbox": "Personal",
     "personal_mailbox_hint": "A member's own mailbox: only they read it. You can disconnect it.",
     "mail_usage": "This month: {used} of {included} included mails sent. After that, each mail uses {credits, plural, one {# credit} other {# credits}}."

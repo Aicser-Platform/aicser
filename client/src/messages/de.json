@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "Neuigkeiten abbestellt",
     "mail_none_mine": "Noch kein eigenes Postfach.",
     "connect_mine": "Mein Postfach verbinden",
-    "mail_mine_hint": "Mails von Kundschaft landen in Ihrem Kundeneingang. Nur Sie lesen dieses Postfach, Admins nicht.",
+    "mail_mine_hint": "Mails von Kundschaft landen in Ihrem Kundeneingang. Nur Sie lesen dieses Postfach.",
     "personal_mailbox": "Persönlich",
     "personal_mailbox_hint": "Das eigene Postfach eines Mitglieds: nur diese Person liest es. Sie können es trennen.",
     "mail_usage": "Diesen Monat: {used} von {included} inklusiven Mails gesendet. Danach kostet jede Mail {credits, plural, one {# Credit} other {# Credits}}."

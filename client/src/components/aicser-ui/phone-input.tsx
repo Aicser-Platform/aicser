@@ -25,6 +25,8 @@ function PhoneInput({
   className,
   'aria-label': ariaLabel,
   searchPlaceholder,
+  autoFocus,
+  compact,
 }: {
   value?: string | null;
   onChange: (value: string) => void;
@@ -36,6 +38,10 @@ function PhoneInput({
   className?: string;
   'aria-label'?: string;
   searchPlaceholder?: string;
+  /** Focus the number (a table cell opening to edit it). */
+  autoFocus?: boolean;
+  /** A narrow place such as a table cell: the country shows as its flag alone, leaving room for the number. */
+  compact?: boolean;
 }) {
   const locale = useLocale();
   // The chosen country is kept here too, so an empty number keeps it and a shared code (+1) keeps the one picked.
@@ -55,13 +61,13 @@ function PhoneInput({
   return (
     <div className={cn('flex w-full min-w-0 gap-1.5', className)}>
       <Combobox
-        className="w-[7.5rem] shrink-0"
+        className={compact ? 'w-auto shrink-0' : 'w-[7.5rem] shrink-0'}
         value={country}
         disabled={disabled}
         options={options}
         searchPlaceholder={searchPlaceholder}
         aria-label={ariaLabel ? `${ariaLabel}: country code` : 'Country code'}
-        renderValue={(o) => <span className="flex items-center gap-1.5 tabular-nums"><Flag code={o.value} />{o.description}</span>}
+        renderValue={(o) => <span className="flex items-center gap-1.5 tabular-nums" title={o.description}><Flag code={o.value} />{compact ? null : o.description}</span>}
         onChange={(code) => {
           setPicked(code);
           setTyped(national);
@@ -70,6 +76,7 @@ function PhoneInput({
       />
       <Input
         id={id}
+        autoFocus={autoFocus}
         type="tel"
         inputMode="tel"
         autoComplete="tel-national"

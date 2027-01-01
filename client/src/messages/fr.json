@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "Actualités refusées",
     "mail_none_mine": "Pas encore de boîte mail à vous.",
     "connect_mine": "Connecter ma boîte mail",
-    "mail_mine_hint": "Les e-mails des clients arrivent dans votre boîte clients. Vous seul lisez cette boîte, pas les administrateurs.",
+    "mail_mine_hint": "Les e-mails des clients arrivent dans votre boîte clients. Vous seul lisez cette boîte.",
     "personal_mailbox": "Personnel",
     "personal_mailbox_hint": "La boîte mail personnelle d'un membre : lui seul la lit. Vous pouvez la déconnecter.",
     "mail_usage": "Ce mois-ci : {used} sur {included} e-mails inclus envoyés. Ensuite, chaque e-mail utilise {credits, plural, one {# crédit} other {# crédits}}."

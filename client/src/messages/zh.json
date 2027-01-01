@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "已退订资讯",
     "mail_none_mine": "你还没有自己的邮箱。",
     "connect_mine": "连接我的邮箱",
-    "mail_mine_hint": "客户来信会进入你的客户收件箱。只有你能读这个邮箱，管理员不能。",
+    "mail_mine_hint": "客户来信会进入你的客户收件箱。只有你能读这个邮箱。",
     "personal_mailbox": "个人",
     "personal_mailbox_hint": "成员自己的邮箱：只有本人能读。你可以断开它。",
     "mail_usage": "本月：已发送 {used} 封，套餐含 {included} 封。超出后每封邮件使用 {credits} 个积分。"

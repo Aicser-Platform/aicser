@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "Dejó las novedades",
     "mail_none_mine": "Aún no tienes buzón propio.",
     "connect_mine": "Conectar mi buzón",
-    "mail_mine_hint": "El correo de clientes llega a tu bandeja de clientes. Solo tú lees este buzón; los administradores no.",
+    "mail_mine_hint": "El correo de clientes llega a tu bandeja de clientes. Solo tú lees este buzón.",
     "personal_mailbox": "Personal",
     "personal_mailbox_hint": "El buzón propio de un miembro: solo esa persona lo lee. Puedes desconectarlo.",
     "mail_usage": "Este mes: {used} de {included} correos incluidos enviados. Después, cada correo usa {credits, plural, one {# crédito} other {# créditos}}."

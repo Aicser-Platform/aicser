@@ -22939,7 +22939,7 @@
     "stop_unsubscribe": "Berhenti kabar",
     "mail_none_mine": "Belum ada kotak surat Anda sendiri.",
     "connect_mine": "Hubungkan kotak surat saya",
-    "mail_mine_hint": "Email dari pelanggan masuk ke kotak masuk pelanggan Anda. Hanya Anda yang membaca kotak ini, admin tidak.",
+    "mail_mine_hint": "Email dari pelanggan masuk ke kotak masuk pelanggan Anda. Hanya Anda yang membaca kotak surat ini.",
     "personal_mailbox": "Pribadi",
     "personal_mailbox_hint": "Kotak surat milik seorang anggota: hanya dia yang membacanya. Anda bisa memutuskannya.",
     "mail_usage": "Bulan ini: {used} dari {included} email yang termasuk sudah terkirim. Setelah itu, setiap email memakai {credits} kredit."
