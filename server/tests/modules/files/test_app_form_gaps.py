@@ -90,3 +90,45 @@ def test_the_public_form_says_what_it_offers_without_giving_the_answers_away():
     shape = forms.public_shape(App, V, entity())
     assert shape["once"] and shape["editable"] and shape["quiz"] is True
     assert "Phnom Penh" not in str({k: v for k, v in shape.items() if k != "fields"})
+
+
+HOUSEHOLD = {"name": "Survey", "entities": [
+    {"name": "households", "title_field": "village", "fields": [{"name": "village", "type": "text", "required": True}]},
+    {"name": "members", "title_field": "name", "fields": [
+        {"name": "household", "type": "relation", "relation": "households", "required": True},
+        {"name": "name", "type": "text", "required": True},
+        {"name": "age", "type": "integer"},
+        {"name": "photo", "type": "file"},
+    ]},
+]}
+
+
+def test_a_repeating_group_fills_a_linked_table_with_rows_it_can_keep():
+    spec = spec_mod.parse(HOUSEHOLD)
+    e = spec.entity("households")
+    repeat = {"entity": "members", "link": "household", "fields": ["name", "age"], "title": "Member", "min": 1, "max": 3}
+    cfg = forms.check_config(e, {"fields": ["village"], "repeats": [repeat]}, spec)
+    assert cfg["repeats"] == [repeat]
+    for bad in ({**repeat, "fields": ["age"]},             # members need a name
+                {**repeat, "fields": ["name", "photo"]},   # no files in a repeated row
+                {**repeat, "link": "name"},                # the link points back to this table
+                {**repeat, "min": 4}):                     # least more than most
+        with pytest.raises(AppError):
+            forms.check_config(e, {"fields": ["village"], "repeats": [bad]}, spec)
+    with pytest.raises(AppError):  # rows can't be changed later
+        forms.check_config(e, {"fields": ["village"], "repeats": [repeat], "editable": True}, spec)
+
+    class V:
+        config = cfg
+
+    rows = forms.repeat_rows(V, {"members": [{"name": "Sok", "age": 30, "household": "x", "extra": 1}, {"name": "", "age": None}]})
+    assert rows == [("members", "household", [{"name": "Sok", "age": 30}])]
+    with pytest.raises(AppError):
+        forms.repeat_rows(V, {"members": []})
+    with pytest.raises(AppError):
+        forms.repeat_rows(V, {"members": [{"name": str(i)} for i in range(4)]})
+
+
+def test_shuffled_choices_only_for_choice_questions():
+    cfg = check(questions={"level": {"shuffle": True}, "name": {"shuffle": True}})
+    assert cfg["questions"]["level"]["shuffle"] is True and "shuffle" not in cfg["questions"]["name"]
