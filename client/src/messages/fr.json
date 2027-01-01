@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Les groupes répétés remplissent une table liée à {table}. Ajoutez d'abord dans cette table un champ lié à {table}.",
     "form_shuffle": "Mélanger",
     "form_shuffle_hint": "Chaque personne voit les choix dans son propre ordre.",
-    "form_booking_with": "Avec {name}"
+    "form_booking_with": "Avec {name}",
+    "agenda": "À venir",
+    "agenda_today": "Aujourd'hui",
+    "customers_waiting": "Clients en attente"
   },
   "drives": {
     "title": "Synchroniser avec vos espaces de stockage",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Signalé comme spam",
     "stop_refused": "Serveur a refusé",
     "stop_manual": "Ajoutée à la main",
-    "stop_unsubscribe": "Actualités refusées"
+    "stop_unsubscribe": "Actualités refusées",
+    "mail_none_mine": "Pas encore de boîte mail à vous.",
+    "connect_mine": "Connecter ma boîte mail",
+    "mail_mine_hint": "Les e-mails des clients arrivent dans votre boîte clients. Vous seul lisez cette boîte, pas les administrateurs.",
+    "personal_mailbox": "Personnel",
+    "personal_mailbox_hint": "La boîte mail personnelle d'un membre : lui seul la lit. Vous pouvez la déconnecter."
   },
   "hours": {
     "title": "Horaires d'ouverture",
@@ -25126,6 +25134,8 @@
     "links": "Vos liens de réservation",
     "links_none": "Pas encore de formulaire de réservation public avec un membre de l'équipe. Un administrateur peut en ajouter un dans une app Réservations.",
     "copy": "Copier le lien de {form}",
-    "privacy": "Vous seul voyez et modifiez ces réglages. Aicser lit seulement quand vous êtes occupé et ne modifie que les événements qu'il a ajoutés."
+    "privacy": "Vous seul voyez et modifiez ces réglages. Aicser lit seulement quand vous êtes occupé et ne modifie que les événements qu'il a ajoutés.",
+    "mailbox": "Votre boîte mail",
+    "mailbox_hint": "Votre propre adresse de travail, pour que les clients qui vous écrivent arrivent ici dans votre boîte."
   }
 }

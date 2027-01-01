@@ -19726,7 +19726,10 @@
     "form_repeat_none": "繰り返しグループは {table} にリンクされた表に入ります。先にその表へ {table} を指すリンク項目を追加してください。",
     "form_shuffle": "並べ替え",
     "form_shuffle_hint": "選択肢の順番が人ごとに変わります。",
-    "form_booking_with": "担当: {name}"
+    "form_booking_with": "担当: {name}",
+    "agenda": "今後の予定",
+    "agenda_today": "今日",
+    "customers_waiting": "返信待ちのお客様"
   },
   "drives": {
     "title": "ドライブと同期",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "迷惑メール報告",
     "stop_refused": "サーバーが拒否",
     "stop_manual": "手動で追加",
-    "stop_unsubscribe": "お知らせ停止"
+    "stop_unsubscribe": "お知らせ停止",
+    "mail_none_mine": "まだ自分のメールボックスはありません。",
+    "connect_mine": "自分のメールボックスを接続",
+    "mail_mine_hint": "お客様からのメールは顧客受信箱に届きます。このメールボックスを読めるのはあなただけで、管理者は読めません。",
+    "personal_mailbox": "個人用",
+    "personal_mailbox_hint": "メンバー個人のメールボックスです。読めるのは本人だけで、接続の解除はできます。"
   },
   "hours": {
     "title": "営業時間",
@@ -25127,6 +25135,8 @@
     "links": "あなたの予約リンク",
     "links_none": "担当者を指定する公開予約フォームはまだありません。管理者が予約アプリで追加できます。",
     "copy": "{form} のリンクをコピー",
-    "privacy": "これを見て変更できるのはあなただけです。Aicser が読むのは予定ありの時間だけで、変更するのは自分で追加した予定だけです。"
+    "privacy": "これを見て変更できるのはあなただけです。Aicser が読むのは予定ありの時間だけで、変更するのは自分で追加した予定だけです。",
+    "mailbox": "あなたのメールボックス",
+    "mailbox_hint": "ご自身の仕事用アドレス。あなた宛てのお客様のメールがここの受信箱に届きます。"
   }
 }

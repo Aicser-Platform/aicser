@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Wiederholte Gruppen füllen eine mit {table} verknüpfte Tabelle. Legen Sie dort zuerst ein Verknüpfungsfeld zu {table} an.",
     "form_shuffle": "Mischen",
     "form_shuffle_hint": "Jede Person sieht die Auswahl in eigener Reihenfolge.",
-    "form_booking_with": "Mit {name}"
+    "form_booking_with": "Mit {name}",
+    "agenda": "Demnächst",
+    "agenda_today": "Heute",
+    "customers_waiting": "Wartende Kundschaft"
   },
   "drives": {
     "title": "Mit Ihren Laufwerken synchronisieren",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Als Spam markiert",
     "stop_refused": "Server lehnte ab",
     "stop_manual": "Von Hand hinzugefügt",
-    "stop_unsubscribe": "Neuigkeiten abbestellt"
+    "stop_unsubscribe": "Neuigkeiten abbestellt",
+    "mail_none_mine": "Noch kein eigenes Postfach.",
+    "connect_mine": "Mein Postfach verbinden",
+    "mail_mine_hint": "Mails von Kundschaft landen in Ihrem Kundeneingang. Nur Sie lesen dieses Postfach, Admins nicht.",
+    "personal_mailbox": "Persönlich",
+    "personal_mailbox_hint": "Das eigene Postfach eines Mitglieds: nur diese Person liest es. Sie können es trennen."
   },
   "hours": {
     "title": "Öffnungszeiten",
@@ -25126,6 +25134,8 @@
     "links": "Ihre Buchungslinks",
     "links_none": "Noch kein öffentliches Buchungsformular mit Mitarbeitenden. Eine Admin-Person kann eines in einer Buchungs-App anlegen.",
     "copy": "Link für {form} kopieren",
-    "privacy": "Nur Sie sehen und ändern dies. Aicser liest nur, wann Sie belegt sind, und ändert nur Termine, die es selbst eingetragen hat."
+    "privacy": "Nur Sie sehen und ändern dies. Aicser liest nur, wann Sie belegt sind, und ändert nur Termine, die es selbst eingetragen hat.",
+    "mailbox": "Ihr Postfach",
+    "mailbox_hint": "Ihre eigene Arbeitsadresse, damit Kundschaft, die Ihnen schreibt, hier in Ihrem Eingang landet."
   }
 }

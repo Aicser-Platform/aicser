@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Repeating groups fill a table linked to {table}. Add a linked-record field pointing to {table} in that table first.",
     "form_shuffle": "Shuffle",
     "form_shuffle_hint": "Each person sees the choices in their own order.",
-    "form_booking_with": "With {name}"
+    "form_booking_with": "With {name}",
+    "agenda": "Coming up",
+    "agenda_today": "Today",
+    "customers_waiting": "Customers waiting"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Marked as spam",
     "stop_refused": "Server refused",
     "stop_manual": "Added by hand",
-    "stop_unsubscribe": "Stopped news"
+    "stop_unsubscribe": "Stopped news",
+    "mail_none_mine": "No mailbox of your own yet.",
+    "connect_mine": "Connect my mailbox",
+    "mail_mine_hint": "Mail from customers lands in your customer inbox. Only you read this mailbox; admins don't.",
+    "personal_mailbox": "Personal",
+    "personal_mailbox_hint": "A member's own mailbox: only they read it. You can disconnect it."
   },
   "hours": {
     "title": "Opening hours",
@@ -25126,6 +25134,8 @@
     "links": "Your booking links",
     "links_none": "No public booking form that names a staff member yet. An admin can add one in a Bookings app.",
     "copy": "Copy the link for {form}",
-    "privacy": "Only you see and change these. Aicser reads only when you're busy, and changes only the events it added."
+    "privacy": "Only you see and change these. Aicser reads only when you're busy, and changes only the events it added.",
+    "mailbox": "Your mailbox",
+    "mailbox_hint": "Your own work address, so customers who write to you reach your inbox here."
   }
 }

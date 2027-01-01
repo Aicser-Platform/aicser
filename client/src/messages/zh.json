@@ -19726,7 +19726,10 @@
     "form_repeat_none": "重复组会填写与 {table} 关联的表。请先在该表中添加指向 {table} 的关联字段。",
     "form_shuffle": "打乱顺序",
     "form_shuffle_hint": "每个人看到的选项顺序各不相同。",
-    "form_booking_with": "预约对象：{name}"
+    "form_booking_with": "预约对象：{name}",
+    "agenda": "即将到来",
+    "agenda_today": "今天",
+    "customers_waiting": "等待回复的客户"
   },
   "drives": {
     "title": "同步到云盘",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "标为垃圾邮件",
     "stop_refused": "服务器拒收",
     "stop_manual": "手动添加",
-    "stop_unsubscribe": "已退订资讯"
+    "stop_unsubscribe": "已退订资讯",
+    "mail_none_mine": "你还没有自己的邮箱。",
+    "connect_mine": "连接我的邮箱",
+    "mail_mine_hint": "客户来信会进入你的客户收件箱。只有你能读这个邮箱，管理员不能。",
+    "personal_mailbox": "个人",
+    "personal_mailbox_hint": "成员自己的邮箱：只有本人能读。你可以断开它。"
   },
   "hours": {
     "title": "营业时间",
@@ -25126,6 +25134,8 @@
     "links": "你的预约链接",
     "links_none": "还没有指定员工的公开预约表单。管理员可以在预约应用中添加。",
     "copy": "复制 {form} 的链接",
-    "privacy": "只有你能查看和更改这些。Aicser 只读取你何时忙碌，也只更改它自己添加的活动。"
+    "privacy": "只有你能查看和更改这些。Aicser 只读取你何时忙碌，也只更改它自己添加的活动。",
+    "mailbox": "你的邮箱",
+    "mailbox_hint": "你自己的工作地址，客户写给你的邮件会进入这里你的收件箱。"
   }
 }

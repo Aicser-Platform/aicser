@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Nhóm lặp lại điền vào bảng liên kết với {table}. Hãy thêm trước một trường liên kết tới {table} trong bảng đó.",
     "form_shuffle": "Xáo trộn",
     "form_shuffle_hint": "Mỗi người thấy các lựa chọn theo thứ tự riêng.",
-    "form_booking_with": "Với {name}"
+    "form_booking_with": "Với {name}",
+    "agenda": "Sắp tới",
+    "agenda_today": "Hôm nay",
+    "customers_waiting": "Khách đang chờ"
   },
   "drives": {
     "title": "Đồng bộ với ổ đĩa",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Đánh dấu rác",
     "stop_refused": "Máy chủ từ chối",
     "stop_manual": "Thêm thủ công",
-    "stop_unsubscribe": "Ngừng nhận tin"
+    "stop_unsubscribe": "Ngừng nhận tin",
+    "mail_none_mine": "Bạn chưa có hộp thư riêng.",
+    "connect_mine": "Kết nối hộp thư của tôi",
+    "mail_mine_hint": "Thư của khách vào hộp thư khách hàng của bạn. Chỉ bạn đọc hộp thư này, quản trị viên thì không.",
+    "personal_mailbox": "Cá nhân",
+    "personal_mailbox_hint": "Hộp thư riêng của một thành viên: chỉ họ đọc. Bạn có thể ngắt kết nối."
   },
   "hours": {
     "title": "Giờ mở cửa",
@@ -25126,6 +25134,8 @@
     "links": "Liên kết đặt lịch của bạn",
     "links_none": "Chưa có biểu mẫu đặt lịch công khai nêu tên nhân viên. Quản trị viên có thể thêm trong ứng dụng Đặt lịch.",
     "copy": "Sao chép liên kết của {form}",
-    "privacy": "Chỉ bạn thấy và thay đổi được. Aicser chỉ đọc khi nào bạn bận và chỉ sửa các sự kiện do nó thêm vào."
+    "privacy": "Chỉ bạn thấy và thay đổi được. Aicser chỉ đọc khi nào bạn bận và chỉ sửa các sự kiện do nó thêm vào.",
+    "mailbox": "Hộp thư của bạn",
+    "mailbox_hint": "Địa chỉ công việc của riêng bạn, để khách viết cho bạn vào hộp thư của bạn ở đây."
   }
 }

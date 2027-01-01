@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Los grupos repetidos llenan una tabla vinculada a {table}. Primero añade en esa tabla un campo de registro vinculado a {table}.",
     "form_shuffle": "Mezclar",
     "form_shuffle_hint": "Cada persona ve las opciones en su propio orden.",
-    "form_booking_with": "Con {name}"
+    "form_booking_with": "Con {name}",
+    "agenda": "Próximamente",
+    "agenda_today": "Hoy",
+    "customers_waiting": "Clientes esperando"
   },
   "drives": {
     "title": "Sincroniza con tus unidades",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Marcado como spam",
     "stop_refused": "Servidor rechazó",
     "stop_manual": "Añadida a mano",
-    "stop_unsubscribe": "Dejó las novedades"
+    "stop_unsubscribe": "Dejó las novedades",
+    "mail_none_mine": "Aún no tienes buzón propio.",
+    "connect_mine": "Conectar mi buzón",
+    "mail_mine_hint": "El correo de clientes llega a tu bandeja de clientes. Solo tú lees este buzón; los administradores no.",
+    "personal_mailbox": "Personal",
+    "personal_mailbox_hint": "El buzón propio de un miembro: solo esa persona lo lee. Puedes desconectarlo."
   },
   "hours": {
     "title": "Horario",
@@ -25126,6 +25134,8 @@
     "links": "Tus enlaces de reservas",
     "links_none": "Aún no hay un formulario público de reservas con personal asignado. Un administrador puede añadirlo en una app de Reservas.",
     "copy": "Copiar el enlace de {form}",
-    "privacy": "Solo tú ves y cambias esto. Aicser solo lee cuándo estás ocupado y solo cambia los eventos que añadió."
+    "privacy": "Solo tú ves y cambias esto. Aicser solo lee cuándo estás ocupado y solo cambia los eventos que añadió.",
+    "mailbox": "Tu buzón",
+    "mailbox_hint": "Tu propia dirección de trabajo, para que los clientes que te escriben lleguen a tu bandeja aquí."
   }
 }

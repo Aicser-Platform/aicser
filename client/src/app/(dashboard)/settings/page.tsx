@@ -266,13 +266,13 @@ const NAV_GROUPS: NavGroup[] = [
         description: 'Email and the Activity bell',
       },
       {
-        // A member's own Google or Microsoft calendar: busy times, bookings added to it, personal booking links.
+        // A member's own mailbox and Google or Microsoft calendar: busy times, bookings added to it, booking links.
         key: 'calendar',
-        label: 'Calendar',
+        label: 'Mail and calendar',
         icon: <CalendarDays />,
         eeOnly: true,
         component: CalendarTab,
-        description: 'Your calendar, busy times and booking link',
+        description: 'Your own mailbox and calendar, busy times and booking link',
       },
       {
         key: 'security',

@@ -19726,7 +19726,10 @@
     "form_repeat_none": "Grup berulang mengisi tabel yang tertaut ke {table}. Tambahkan dulu kolom catatan tertaut ke {table} di tabel itu.",
     "form_shuffle": "Acak",
     "form_shuffle_hint": "Setiap orang melihat pilihan dalam urutannya sendiri.",
-    "form_booking_with": "Dengan {name}"
+    "form_booking_with": "Dengan {name}",
+    "agenda": "Akan datang",
+    "agenda_today": "Hari ini",
+    "customers_waiting": "Pelanggan menunggu"
   },
   "drives": {
     "title": "Sinkronkan ke drive Anda",
@@ -22933,7 +22936,12 @@
     "stop_complaint": "Ditandai spam",
     "stop_refused": "Server menolak",
     "stop_manual": "Ditambahkan manual",
-    "stop_unsubscribe": "Berhenti kabar"
+    "stop_unsubscribe": "Berhenti kabar",
+    "mail_none_mine": "Belum ada kotak surat Anda sendiri.",
+    "connect_mine": "Hubungkan kotak surat saya",
+    "mail_mine_hint": "Email dari pelanggan masuk ke kotak masuk pelanggan Anda. Hanya Anda yang membaca kotak ini, admin tidak.",
+    "personal_mailbox": "Pribadi",
+    "personal_mailbox_hint": "Kotak surat milik seorang anggota: hanya dia yang membacanya. Anda bisa memutuskannya."
   },
   "hours": {
     "title": "Jam buka",
@@ -25126,6 +25134,8 @@
     "links": "Tautan pemesanan Anda",
     "links_none": "Belum ada formulir pemesanan publik yang menyebut staf. Admin bisa menambahkannya di aplikasi Pemesanan.",
     "copy": "Salin tautan untuk {form}",
-    "privacy": "Hanya Anda yang melihat dan mengubah ini. Aicser hanya membaca kapan Anda sibuk, dan hanya mengubah acara yang ditambahkannya."
+    "privacy": "Hanya Anda yang melihat dan mengubah ini. Aicser hanya membaca kapan Anda sibuk, dan hanya mengubah acara yang ditambahkannya.",
+    "mailbox": "Kotak surat Anda",
+    "mailbox_hint": "Alamat kerja Anda sendiri, agar pelanggan yang menulis ke Anda masuk ke kotak masuk Anda di sini."
   }
 }
