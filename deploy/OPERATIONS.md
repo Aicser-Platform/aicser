@@ -128,6 +128,24 @@ https:// {
 - Mail as an organization's domain goes through Resend (`RESEND_API_KEY`): turning it on for a proven domain adds the
   domain there and shows the records to set (DKIM, SPF, bounces; MX when it receives mail too).
 
+## Mailboxes
+
+Organizations connect mailboxes in Settings › Integrations › Email. They become conversations in the customers inbox:
+
+- **Google or Microsoft** (first choice): a sign-in with the Google or Microsoft app already set up for Drives and mail
+  (same callback, `/api/drives/callback/gmail` or `/outlook`). The app must also allow `gmail.send`
+  (Google) or `Mail.Send` (Microsoft); Settings › Integrations lists every permission to enable. Google treats
+  `gmail.readonly` as restricted, so a production Google app needs its verification. No password is kept.
+- **Another mail server**: SMTP (587 STARTTLS or 465) and optionally IMAP (993) with an app password.
+- **Aicser mail**: an address on a domain proven and set up for mail in Settings › Domains. It needs `RESEND_API_KEY`,
+  and `RESEND_WEBHOOK_SECRET` for received mail and bounces.
+
+The worker reads signed-in and IMAP mailboxes once a minute, only mail that arrives after connecting. Out-of-office
+notes, bounces and mailing lists are kept but never answered. Mail other than replies carries a one-click unsubscribe
+link. A mailbox sends at most its daily limit (default 400, or 1,000 for Aicser mail; each organization can change it).
+It pauses itself when more than 5% of a week's mail bounces or more than 0.3% is marked as spam (from 50 mails), and its
+owner is told.
+
 ## Capacity
 
 One API process serves roughly 250–300 simple requests a second (a page opening makes about 25). For more people at

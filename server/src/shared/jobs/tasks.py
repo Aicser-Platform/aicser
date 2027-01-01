@@ -1134,7 +1134,7 @@ async def run_commerce_sweep(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): incoming webhooks not yet handled, and messages waiting to go out on WhatsApp, Telegram,
-    Messenger and Instagram, with retries; once a day from
+    Messenger, Instagram and email, with retries; new mail in mailboxes on the organization's own server; once a day from
     04:00 UTC, messages older than their account keeps them are deleted and template approvals refreshed (EE)."""
     try:
         from src.modules.messaging.send import deliver_due
@@ -1156,6 +1156,17 @@ async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         logger.exception("deliver_messages: incoming sweep failed: %s", exc)
         out["incoming_error"] = str(exc)
+    # Mailboxes on the organization's own mail server, read once a minute by one worker.
+    from src.shared import abuse as _abuse
+
+    if _abuse.first(f"jobs:mail_poll:{now.strftime('%Y%m%d%H%M')}", 120):
+        try:
+            from src.modules.messaging.adapters.email import poll_all
+
+            out["mail"] = await poll_all()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("deliver_messages: reading mailboxes failed: %s", exc)
+            out["mail_error"] = str(exc)
     # Once a day, on the first run at or after 04:00 UTC (a skipped or slow 04:00 tick no longer loses the day). The
     # claim lives in Redis, shared by every worker; it is given back when the work fails, so the next minute retries.
     if now.hour >= 4:
