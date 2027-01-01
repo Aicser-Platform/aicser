@@ -34,7 +34,8 @@ changeme monkey123 dragon123 starwars whatever computer internet michael1 jennif
 
 
 def _sha1(password: str) -> str:
-    return hashlib.sha1(password.encode("utf-8")).hexdigest().upper()  # noqa: S324 - the API's own format, not storage
+    # The range API's own format, only its first 5 characters sent; never used to store or check a password here.
+    return hashlib.sha1(password.encode("utf-8"), usedforsecurity=False).hexdigest().upper()  # noqa: S324
 
 
 def common(password: str) -> bool:
