@@ -90,7 +90,8 @@ _STOP_WORDS = {
 # on spaces, so their text is compared by overlapping 3-character pieces instead.
 _UNSPACED = re.compile(r"[\u1780-\u17FF\u19E0-\u19FF\u0E00-\u0E7F\u0E80-\u0EFF\u1000-\u109F\uAA60-\uAA7F"
                        r"\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]+")
-_CODE = re.compile(r"[a-z]+[-_/]?\d+[a-z0-9-]*|\d{3,}")  # INV-41, PO2025-07, 855012345678
+# INV-41, PO2025-07, 855012345678; each part bounded so a long run of letters can't make matching slow.
+_CODE = re.compile(r"[a-z]{1,24}[-_/]?\d{1,24}[a-z0-9-]{0,32}|\d{3,}")
 
 
 def _terms(text: str) -> Set[str]:

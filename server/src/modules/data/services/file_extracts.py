@@ -126,7 +126,11 @@ def drop_for_source(data_source_id: Optional[str]) -> None:
     """Remove a source's extracts (it was edited, re-uploaded or deleted)."""
     if not data_source_id:
         return
-    for path in glob.glob(os.path.join(extract_dir(), f"{_SAFE_ID.sub('_', str(data_source_id))}-*.duckdb")):
+    root = os.path.realpath(extract_dir())
+    for path in glob.glob(os.path.join(root, f"{_SAFE_ID.sub('_', str(data_source_id))}-*.duckdb")):
+        path = os.path.realpath(path)
+        if not path.startswith(root + os.sep):
+            continue  # only files inside the extracts folder
         try:
             os.remove(path)
         except OSError:

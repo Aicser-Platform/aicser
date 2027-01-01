@@ -206,10 +206,9 @@ async def send_transactional_email(
     if not email_config.get("enabled"):
         logger.warning(
             "Transactional email skipped: no usable provider (source=%s provider=%s; set SMTP_HOST/SMTP_FROM, "
-            "RESEND_API_KEY/RESEND_FROM, or Settings > Outbound email) subject=%r",
+            "RESEND_API_KEY/RESEND_FROM, or Settings > Outbound email)",
             email_config.get("source"),
             email_config.get("provider"),
-            subject,
         )
         return False
 
@@ -224,12 +223,13 @@ async def send_transactional_email(
                 _send_resend_sync, to_addrs, subject, body_text, reply_to=reply_to, config=email_config, body_html=body_html,
                 attachments=attachments,
             )
-        logger.info("Transactional email sent subject=%r to=%s", subject, to_addrs)
+        # Neither addresses nor the subject are logged: a subject can carry a sign-in code.
+        logger.info("Transactional email sent provider=%s recipients=%d", email_config.get("provider"), len(to_addrs))
         return True
     except Exception as e:
         logger.warning(
-            "Transactional email failed provider=%s host=%s port=%s from=%s subject=%r: %s: %s",
-            email_config.get("provider"), email_config.get("host"), email_config.get("port"),
-            email_config.get("from"), subject, type(e).__name__, e,
+            "Transactional email failed provider=%s host=%s port=%s recipients=%d: %s",
+            email_config.get("provider"), email_config.get("host"), email_config.get("port"), len(to_addrs),
+            type(e).__name__,
         )
         return False
