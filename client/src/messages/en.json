@@ -24718,5 +24718,24 @@
     "done_lead": "You can close this tab and go back to the app.",
     "failed": "That didn't work. Start signing in from the app again.",
     "bad_request": "This sign-in didn't come from the Aicser app. Start signing in from the app again."
+  },
+  "telegramLink": {
+    "title": "Link Telegram {name}",
+    "lead": "Already use Aicser? Sign in, and this Telegram joins that account. New here? Create your account.",
+    "or": "or",
+    "phone_button": "Create an account with my Telegram phone number",
+    "phone_waiting": "In the Telegram chat, tap Share my phone number. This page signs you in when it's done.",
+    "open_telegram": "Open Telegram",
+    "cancel": "Cancel",
+    "confirm_title": "Link Telegram {name}?",
+    "confirm_lead": "It joins your Aicser account {account}. You can disconnect it in Settings any time.",
+    "confirm": "Link Telegram",
+    "another_account": "Use another account",
+    "linked_title": "Telegram is linked",
+    "linked_lead": "From now on, Log in with Telegram opens this account.",
+    "pending": "Linked. An admin of your organization approves it before you can use the bot.",
+    "continue": "Continue",
+    "failed": "This link has expired. Sign in with Telegram again.",
+    "back_to_sign_in": "Back to sign in"
   }
 }

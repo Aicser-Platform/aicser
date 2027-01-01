@@ -24718,5 +24718,24 @@
     "done_lead": "Vous pouvez fermer cet onglet et revenir à l'application.",
     "failed": "Cela n'a pas fonctionné. Recommencez la connexion depuis l'application.",
     "bad_request": "Cette connexion ne vient pas de l'application Aicser. Recommencez depuis l'application."
+  },
+  "telegramLink": {
+    "title": "Associer Telegram {name}",
+    "lead": "Vous utilisez déjà Aicser ? Connectez-vous et ce Telegram rejoint ce compte. Nouveau ? Créez votre compte.",
+    "or": "ou",
+    "phone_button": "Créer un compte avec mon numéro Telegram",
+    "phone_waiting": "Dans la conversation Telegram, touchez « Share my phone number ». Cette page vous connecte ensuite.",
+    "open_telegram": "Ouvrir Telegram",
+    "cancel": "Annuler",
+    "confirm_title": "Associer Telegram {name} ?",
+    "confirm_lead": "Il rejoint votre compte Aicser {account}. Vous pouvez le dissocier à tout moment dans les Paramètres.",
+    "confirm": "Associer Telegram",
+    "another_account": "Utiliser un autre compte",
+    "linked_title": "Telegram est associé",
+    "linked_lead": "Désormais, la connexion avec Telegram ouvre ce compte.",
+    "pending": "Associé. Un administrateur de votre organisation doit l'approuver avant que vous utilisiez le bot.",
+    "continue": "Continuer",
+    "failed": "Ce lien a expiré. Reconnectez-vous avec Telegram.",
+    "back_to_sign_in": "Retour à la connexion"
   }
 }

@@ -24718,5 +24718,24 @@
     "done_lead": "Puedes cerrar esta pestaña y volver a la app.",
     "failed": "No funcionó. Vuelve a iniciar sesión desde la app.",
     "bad_request": "Este inicio de sesión no vino de la app de Aicser. Vuelve a empezar desde la app."
+  },
+  "telegramLink": {
+    "title": "Vincular Telegram {name}",
+    "lead": "¿Ya usas Aicser? Inicia sesión y este Telegram se une a esa cuenta. ¿Eres nuevo? Crea tu cuenta.",
+    "or": "o",
+    "phone_button": "Crear una cuenta con mi número de Telegram",
+    "phone_waiting": "En el chat de Telegram, toca «Share my phone number». Esta página iniciará tu sesión al terminar.",
+    "open_telegram": "Abrir Telegram",
+    "cancel": "Cancelar",
+    "confirm_title": "¿Vincular Telegram {name}?",
+    "confirm_lead": "Se une a tu cuenta de Aicser {account}. Puedes desconectarlo en Ajustes cuando quieras.",
+    "confirm": "Vincular Telegram",
+    "another_account": "Usar otra cuenta",
+    "linked_title": "Telegram está vinculado",
+    "linked_lead": "A partir de ahora, iniciar sesión con Telegram abre esta cuenta.",
+    "pending": "Vinculado. Un administrador de tu organización debe aprobarlo antes de que uses el bot.",
+    "continue": "Continuar",
+    "failed": "Este enlace ha caducado. Inicia sesión con Telegram de nuevo.",
+    "back_to_sign_in": "Volver a iniciar sesión"
   }
 }

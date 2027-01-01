@@ -234,6 +234,8 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
         ("/auth/forgot-password", 5, 60),
         ("/auth/password-check", 20, 60),
         ("/auth/desktop-handoff/redeem", 20, 60),
+        ("/telegram/link", 20, 60), ("/telegram/link-ticket", 30, 60), ("/telegram/phone-signup", 10, 60),
+        ("/telegram/phone-signup/status", 40, 60),
         ("/auth/passkeys/login/options", 30, 60), ("/auth/passkeys/login/verify", 30, 60),
         ("/auth/passkeys/register/options", 20, 60), ("/auth/passkeys/register/verify", 20, 60),
         ("/auth/reset-password", 10, 60),

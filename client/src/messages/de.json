@@ -24718,5 +24718,24 @@
     "done_lead": "Sie können diesen Tab schließen und zur App zurückkehren.",
     "failed": "Das hat nicht geklappt. Starten Sie die Anmeldung erneut in der App.",
     "bad_request": "Diese Anmeldung kam nicht aus der Aicser-App. Starten Sie sie erneut in der App."
+  },
+  "telegramLink": {
+    "title": "Telegram {name} verknüpfen",
+    "lead": "Sie nutzen Aicser schon? Melden Sie sich an, dann gehört dieses Telegram zu Ihrem Konto. Neu hier? Erstellen Sie ein Konto.",
+    "or": "oder",
+    "phone_button": "Konto mit meiner Telegram-Telefonnummer erstellen",
+    "phone_waiting": "Tippen Sie im Telegram-Chat auf „Share my phone number“. Diese Seite meldet Sie danach an.",
+    "open_telegram": "Telegram öffnen",
+    "cancel": "Abbrechen",
+    "confirm_title": "Telegram {name} verknüpfen?",
+    "confirm_lead": "Es wird mit Ihrem Aicser-Konto {account} verknüpft. Sie können es jederzeit in den Einstellungen trennen.",
+    "confirm": "Telegram verknüpfen",
+    "another_account": "Anderes Konto verwenden",
+    "linked_title": "Telegram ist verknüpft",
+    "linked_lead": "Ab jetzt öffnet die Anmeldung mit Telegram dieses Konto.",
+    "pending": "Verknüpft. Eine Administratorin oder ein Administrator Ihrer Organisation muss zustimmen, bevor Sie den Bot nutzen können.",
+    "continue": "Weiter",
+    "failed": "Dieser Link ist abgelaufen. Melden Sie sich erneut mit Telegram an.",
+    "back_to_sign_in": "Zurück zur Anmeldung"
   }
 }

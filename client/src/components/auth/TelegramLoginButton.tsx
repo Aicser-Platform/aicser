@@ -3,7 +3,8 @@
 /**
  * "Log in with Telegram" (Telegram's Login Widget). Shown on the cloud when the bot is set up
  * (NEXT_PUBLIC_TELEGRAM_BOT_USERNAME; the bot's domain must be set in BotFather with /setdomain). Telegram signs who
- * the person is; the server checks it and signs them in, or creates their account (server: telegram/signup.py).
+ * the person is; the server checks it and signs them in to the linked account, or sends them to /telegram-link to
+ * link the account they have or make one (server: telegram/linking.py).
  *
  * Telegram's widget renders a white "Username invalid" strip when the bot name is wrong — never mount it
  * unless the name looks like a real bot username (…bot).
@@ -52,7 +53,15 @@ export function TelegramLoginButton({ next = '/' }: { next?: string }) {
     if (!BOT || !originOk || !host.current) return;
     (window as unknown as Record<string, unknown>).onAicserTelegramAuth = async (user: Record<string, unknown>) => {
       try {
-        const r = await fetchApi<{ access_token: string }>('/v1/telegram/login', { method: 'POST', body: JSON.stringify({ widget: user }) });
+        const r = await fetchApi<{ access_token?: string; link_needed?: boolean; ticket?: string }>('/v1/telegram/login', {
+          method: 'POST',
+          body: JSON.stringify({ widget: user }),
+        });
+        if (r.link_needed && r.ticket) {
+          // Not linked yet: link the account they have, or make one (no second account from Telegram).
+          window.location.assign(`/telegram-link?${new URLSearchParams({ ticket: r.ticket, next }).toString()}`);
+          return;
+        }
         if (r.access_token) setCeBearerToken(r.access_token);
         window.location.replace(next);
       } catch (e) {

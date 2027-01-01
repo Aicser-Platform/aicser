@@ -9,6 +9,8 @@ const PUBLIC_PATHS = [
   '/try',
   // The desktop app's sign-in through the browser: the page asks to sign in first when needed.
   '/desktop-sign-in',
+  // Linking a Telegram to an account, or making one (the page asks to sign in when needed).
+  '/telegram-link',
   '/logout',
   '/reset-password',
   '/api/auth/',

@@ -24719,5 +24719,24 @@
     "done_lead": "このタブを閉じてアプリに戻れます。",
     "failed": "うまくいきませんでした。アプリからもう一度サインインを始めてください。",
     "bad_request": "このサインインは Aicser アプリからのものではありません。アプリからやり直してください。"
+  },
+  "telegramLink": {
+    "title": "Telegram {name} を連携",
+    "lead": "Aicser をご利用中ですか？サインインすると、この Telegram がそのアカウントに連携されます。初めての方はアカウントを作成してください。",
+    "or": "または",
+    "phone_button": "Telegram の電話番号でアカウントを作成",
+    "phone_waiting": "Telegram のチャットで「Share my phone number」をタップしてください。完了するとこのページでサインインします。",
+    "open_telegram": "Telegram を開く",
+    "cancel": "キャンセル",
+    "confirm_title": "Telegram {name} を連携しますか？",
+    "confirm_lead": "Aicser アカウント {account} に連携されます。設定からいつでも解除できます。",
+    "confirm": "Telegram を連携",
+    "another_account": "別のアカウントを使う",
+    "linked_title": "Telegram を連携しました",
+    "linked_lead": "今後は Telegram でのログインでこのアカウントが開きます。",
+    "pending": "連携しました。ボットを使う前に、組織の管理者の承認が必要です。",
+    "continue": "続ける",
+    "failed": "このリンクは期限切れです。もう一度 Telegram でサインインしてください。",
+    "back_to_sign_in": "サインインに戻る"
   }
 }

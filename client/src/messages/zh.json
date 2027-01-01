@@ -24718,5 +24718,24 @@
     "done_lead": "你可以关闭此标签页并返回应用。",
     "failed": "未能成功。请从应用中重新开始登录。",
     "bad_request": "此登录并非来自 Aicser 应用。请从应用中重新开始。"
+  },
+  "telegramLink": {
+    "title": "关联 Telegram {name}",
+    "lead": "已在使用 Aicser？登录后，此 Telegram 将关联到该账号。第一次来？请创建账号。",
+    "or": "或",
+    "phone_button": "用我的 Telegram 手机号创建账号",
+    "phone_waiting": "在 Telegram 聊天中点按“Share my phone number”。完成后此页面会为你登录。",
+    "open_telegram": "打开 Telegram",
+    "cancel": "取消",
+    "confirm_title": "关联 Telegram {name}？",
+    "confirm_lead": "它将关联到你的 Aicser 账号 {account}。你可以随时在设置中断开。",
+    "confirm": "关联 Telegram",
+    "another_account": "使用其他账号",
+    "linked_title": "Telegram 已关联",
+    "linked_lead": "今后使用 Telegram 登录将打开此账号。",
+    "pending": "已关联。你所在组织的管理员批准后才能使用机器人。",
+    "continue": "继续",
+    "failed": "此链接已过期。请重新使用 Telegram 登录。",
+    "back_to_sign_in": "返回登录"
   }
 }

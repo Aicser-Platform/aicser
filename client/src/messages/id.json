@@ -24718,5 +24718,24 @@
     "done_lead": "Anda bisa menutup tab ini dan kembali ke aplikasi.",
     "failed": "Tidak berhasil. Mulai masuk lagi dari aplikasi.",
     "bad_request": "Permintaan masuk ini bukan dari aplikasi Aicser. Mulai lagi dari aplikasi."
+  },
+  "telegramLink": {
+    "title": "Tautkan Telegram {name}",
+    "lead": "Sudah memakai Aicser? Masuk, dan Telegram ini bergabung ke akun itu. Baru di sini? Buat akun Anda.",
+    "or": "atau",
+    "phone_button": "Buat akun dengan nomor telepon Telegram saya",
+    "phone_waiting": "Di obrolan Telegram, ketuk Share my phone number. Halaman ini memasukkan Anda setelah selesai.",
+    "open_telegram": "Buka Telegram",
+    "cancel": "Batal",
+    "confirm_title": "Tautkan Telegram {name}?",
+    "confirm_lead": "Ini bergabung ke akun Aicser Anda {account}. Anda bisa memutusnya di Pengaturan kapan saja.",
+    "confirm": "Tautkan Telegram",
+    "another_account": "Gunakan akun lain",
+    "linked_title": "Telegram sudah tertaut",
+    "linked_lead": "Mulai sekarang, masuk dengan Telegram membuka akun ini.",
+    "pending": "Tertaut. Admin organisasi Anda menyetujuinya sebelum Anda bisa memakai bot.",
+    "continue": "Lanjutkan",
+    "failed": "Tautan ini sudah kedaluwarsa. Masuk dengan Telegram lagi.",
+    "back_to_sign_in": "Kembali ke halaman masuk"
   }
 }

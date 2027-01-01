@@ -28,8 +28,15 @@ export default function TelegramEntry() {
         setProblem(t('tg_outside'));
         return;
       }
-      await fetchApi<{ access_token: string }>('/v1/telegram/login', { method: 'POST', body: JSON.stringify({ init_data: data }) })
+      await fetchApi<{ access_token?: string; link_needed?: boolean; ticket?: string }>('/v1/telegram/login', {
+        method: 'POST',
+        body: JSON.stringify({ init_data: data }),
+      })
         .then((r) => {
+          if (r.link_needed && r.ticket) {
+            window.location.replace(`/telegram-link?${new URLSearchParams({ ticket: r.ticket, next: '/shop' }).toString()}`);
+            return;
+          }
           if (r.access_token) setCeBearerToken(r.access_token);
           window.location.replace('/shop');
         })

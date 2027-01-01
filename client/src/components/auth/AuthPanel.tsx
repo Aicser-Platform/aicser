@@ -140,6 +140,8 @@ export interface AuthPanelProps {
   next?: string;
   /** Modal: open on sign-up instead of sign-in. */
   initialMode?: 'signin' | 'signup';
+  /** Leave out "Log in with Telegram" (the page that links a Telegram already has one). */
+  hideTelegram?: boolean;
 }
 
 /**
@@ -147,7 +149,7 @@ export interface AuthPanelProps {
  * Telegram. The same panel is the /login page and the sign-in modal that public pages and trial
  * workspaces open, so there is one sign-in to keep secure.
  */
-export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: AuthPanelProps) {
+export function AuthPanel({ variant = 'page', next: nextProp, initialMode, hideTelegram }: AuthPanelProps) {
   const uiText = useUiText();
   const inModal = variant === 'modal';
   const t = useTranslations('auth');
@@ -722,7 +724,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         </>
       ) : null}
 
-      <TelegramLoginButton next={destination} />
+      {hideTelegram ? null : <TelegramLoginButton next={destination} />}
       {inModal ? null : claimTicket ? (
         <Button
           type="button"

@@ -24718,5 +24718,24 @@
     "done_lead": "Bạn có thể đóng thẻ này và quay lại ứng dụng.",
     "failed": "Không thành công. Hãy bắt đầu đăng nhập lại từ ứng dụng.",
     "bad_request": "Lượt đăng nhập này không đến từ ứng dụng Aicser. Hãy bắt đầu lại từ ứng dụng."
+  },
+  "telegramLink": {
+    "title": "Liên kết Telegram {name}",
+    "lead": "Đã dùng Aicser? Đăng nhập, Telegram này sẽ gắn với tài khoản đó. Mới đến? Hãy tạo tài khoản.",
+    "or": "hoặc",
+    "phone_button": "Tạo tài khoản bằng số điện thoại Telegram của tôi",
+    "phone_waiting": "Trong cuộc trò chuyện Telegram, chạm Share my phone number. Trang này sẽ đăng nhập cho bạn khi xong.",
+    "open_telegram": "Mở Telegram",
+    "cancel": "Hủy",
+    "confirm_title": "Liên kết Telegram {name}?",
+    "confirm_lead": "Nó sẽ gắn với tài khoản Aicser {account} của bạn. Bạn có thể ngắt kết nối trong Cài đặt bất cứ lúc nào.",
+    "confirm": "Liên kết Telegram",
+    "another_account": "Dùng tài khoản khác",
+    "linked_title": "Đã liên kết Telegram",
+    "linked_lead": "Từ giờ, đăng nhập bằng Telegram sẽ mở tài khoản này.",
+    "pending": "Đã liên kết. Quản trị viên tổ chức của bạn cần duyệt trước khi bạn dùng bot.",
+    "continue": "Tiếp tục",
+    "failed": "Liên kết này đã hết hạn. Hãy đăng nhập bằng Telegram lại.",
+    "back_to_sign_in": "Quay lại đăng nhập"
   }
 }
