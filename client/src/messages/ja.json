@@ -19725,7 +19725,8 @@
     "form_repeat_add": "行を追加する表…",
     "form_repeat_none": "繰り返しグループは {table} にリンクされた表に入ります。先にその表へ {table} を指すリンク項目を追加してください。",
     "form_shuffle": "並べ替え",
-    "form_shuffle_hint": "選択肢の順番が人ごとに変わります。"
+    "form_shuffle_hint": "選択肢の順番が人ごとに変わります。",
+    "form_booking_with": "担当: {name}"
   },
   "drives": {
     "title": "ドライブと同期",
@@ -25103,5 +25104,29 @@
     "discarded": "キャンペーンを破棄しました。",
     "stop": "送信を停止",
     "discard": "破棄"
+  },
+  "calendar_settings": {
+    "title": "あなたのカレンダー",
+    "hint": "ご自身の Google または Microsoft カレンダーを接続します。下の各項目はご自身でオン・オフできます。",
+    "connect_google": "Google カレンダーを接続",
+    "connect_microsoft": "Outlook カレンダーを接続",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "カレンダーを接続しました。",
+    "broken": "再ログインが必要",
+    "sign_in_again": "ログイン",
+    "disconnect": "接続を解除",
+    "disconnect_title": "カレンダーの接続を解除しますか？",
+    "disconnect_hint": "追加済みの予約は残ります。新しい予約は追加されず、予定ありの時間も考慮されなくなります。",
+    "choice_busy": "予定がある時間は予約を受けない",
+    "choice_busy_hint": "フォームと顧客ページは、カレンダーで予定がある時間を表示しません。読むのは空きか予定ありかだけで、予定の内容は読みません。",
+    "choice_add_bookings": "自分の予約をカレンダーに追加",
+    "choice_add_bookings_hint": "担当の予約がカレンダーに表示され、変更に合わせて動き、キャンセルで消えます。",
+    "choice_booking_link": "自分の予約リンク",
+    "choice_booking_link_hint": "あなたと予約でき、空いている時間だけを表示する予約フォームへのリンク。オフにするとリンクは使えなくなります。",
+    "links": "あなたの予約リンク",
+    "links_none": "担当者を指定する公開予約フォームはまだありません。管理者が予約アプリで追加できます。",
+    "copy": "{form} のリンクをコピー",
+    "privacy": "これを見て変更できるのはあなただけです。Aicser が読むのは予定ありの時間だけで、変更するのは自分で追加した予定だけです。"
   }
 }

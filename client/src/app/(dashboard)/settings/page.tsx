@@ -44,7 +44,7 @@ import {
   User,
   Users,
   X,
-  Zap, Palette, Handshake } from 'lucide-react';
+  Zap, Palette, Handshake, CalendarDays } from 'lucide-react';
 import { MOVED_TABS, TRIAL_SETTINGS_KEYS, groupSettingsPages } from './settingsPages';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Input } from '@/components/aicser-ui/input';
@@ -82,6 +82,10 @@ import { CommunityUsageTab } from './components/CommunityUsageTab';
 
 const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
+  { ssr: false, loading: () => <SettingsTabLoading /> }
+) as React.ComponentType<TabComponentProps>;
+const CalendarTab = nextDynamic(
+  (() => import('@/ee-lazy/CalendarSettingsTab').then((m) => ({ default: m.CalendarSettingsTab }))) as any,
   { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const DomainsTab = nextDynamic(
@@ -260,6 +264,15 @@ const NAV_GROUPS: NavGroup[] = [
         icon: <Bell />,
         component: NotificationsTab,
         description: 'Email and the Activity bell',
+      },
+      {
+        // A member's own Google or Microsoft calendar: busy times, bookings added to it, personal booking links.
+        key: 'calendar',
+        label: 'Calendar',
+        icon: <CalendarDays />,
+        eeOnly: true,
+        component: CalendarTab,
+        description: 'Your calendar, busy times and booking link',
       },
       {
         key: 'security',

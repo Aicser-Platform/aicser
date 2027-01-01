@@ -1,0 +1,1 @@
+export { CalendarSettingsTab } from '@/ee';

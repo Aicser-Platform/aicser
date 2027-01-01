@@ -19725,7 +19725,8 @@
     "form_repeat_add": "Ajouter des lignes de…",
     "form_repeat_none": "Les groupes répétés remplissent une table liée à {table}. Ajoutez d'abord dans cette table un champ lié à {table}.",
     "form_shuffle": "Mélanger",
-    "form_shuffle_hint": "Chaque personne voit les choix dans son propre ordre."
+    "form_shuffle_hint": "Chaque personne voit les choix dans son propre ordre.",
+    "form_booking_with": "Avec {name}"
   },
   "drives": {
     "title": "Synchroniser avec vos espaces de stockage",
@@ -25102,5 +25103,29 @@
     "discarded": "Campagne abandonnée.",
     "stop": "Arrêter l'envoi",
     "discard": "Abandonner"
+  },
+  "calendar_settings": {
+    "title": "Votre agenda",
+    "hint": "Connectez votre agenda Google ou Microsoft. Chaque option ci-dessous s'active ou se désactive par vous.",
+    "connect_google": "Connecter Google Agenda",
+    "connect_microsoft": "Connecter l'agenda Outlook",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "Agenda connecté.",
+    "broken": "Reconnexion requise",
+    "sign_in_again": "Se connecter",
+    "disconnect": "Déconnecter",
+    "disconnect_title": "Déconnecter votre agenda ?",
+    "disconnect_hint": "Les réservations déjà ajoutées restent ; les nouvelles ne seront plus ajoutées et ses heures occupées ne comptent plus.",
+    "choice_busy": "Pas de réservation pendant mes heures occupées",
+    "choice_busy_hint": "Les formulaires et la page client ne proposent pas les heures où votre agenda est occupé. Seul occupé ou libre est lu, jamais le contenu.",
+    "choice_add_bookings": "Ajouter mes réservations à mon agenda",
+    "choice_add_bookings_hint": "Les réservations qui vous sont confiées apparaissent dans votre agenda, suivent leurs changements et disparaissent si annulées.",
+    "choice_booking_link": "Mon lien de réservation",
+    "choice_booking_link_hint": "Un lien vers le formulaire de réservation qui réserve avec vous et ne propose que vos heures libres. Le désactiver rend le lien inactif.",
+    "links": "Vos liens de réservation",
+    "links_none": "Pas encore de formulaire de réservation public avec un membre de l'équipe. Un administrateur peut en ajouter un dans une app Réservations.",
+    "copy": "Copier le lien de {form}",
+    "privacy": "Vous seul voyez et modifiez ces réglages. Aicser lit seulement quand vous êtes occupé et ne modifie que les événements qu'il a ajoutés."
   }
 }

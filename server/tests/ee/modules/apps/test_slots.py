@@ -191,3 +191,39 @@ def _always_open(monkeypatch):
     from src.modules.organizations import hours as H
 
     _hours(monkeypatch, week={d: [["00:00", "24:00"]] for d in H.DAYS}, holiday_country=None)
+
+
+@pytest.mark.asyncio
+async def test_a_personal_link_offers_only_times_the_member_is_free(env, monkeypatch):
+    """A member's own bookings and their calendar's busy times are left out; a public booking onto a busy time is refused,
+    while staff can still book it themselves."""
+    from datetime import date, datetime, timezone
+
+    from src.modules.apps import slots
+    from src.modules.calendars import service as C
+
+    S, org, _ = env
+    _hours(monkeypatch)
+    busy_at = (datetime(2027, 3, 9, 7, 0, tzinfo=timezone.utc), datetime(2027, 3, 9, 8, 0, tzinfo=timezone.utc))  # 14:00-15:00 +07
+
+    async def busy(o, person, start, end, zone=timezone.utc):
+        return [busy_at] if person == "lina@example.com" and busy_at[0] < end and busy_at[1] > start else []
+
+    monkeypatch.setattr(C, "busy", busy)
+    app = await _app(S, org, "bookings")
+    svc = await S.write_record(app, "services", {"name": "Haircut", "minutes": 60, "capacity": 3}, USER)
+    await S.write_record(app, "bookings", {"title": "Hers", "service": svc["id"], "starts_at": "2027-03-09T10:00:00+07:00",
+                                           "staff_email": "lina@example.com"}, USER)
+    e = parse(app.spec).entity("bookings")
+    now = datetime(2027, 3, 1, tzinfo=timezone.utc)
+
+    anyone = [t["label"] for t in (await slots.open_times(app, e, date(2027, 3, 9), svc["id"], now=now))["times"]]
+    hers = [t["label"] for t in (await slots.open_times(app, e, date(2027, 3, 9), svc["id"], now=now, person="Lina@example.com"))["times"]]
+    assert "10:00" in anyone and "14:00" in anyone
+    assert "10:00" not in hers and "14:00" not in hers and "13:30" not in hers and "11:00" in hers
+
+    with pytest.raises(Exception, match="isn't free"):
+        await S.write_record(app, "bookings", {"title": "Web", "service": svc["id"], "starts_at": "2027-03-09T14:00:00+07:00",
+                                               "staff_email": "lina@example.com"}, USER, via="form:x")
+    await S.write_record(app, "bookings", {"title": "Desk", "service": svc["id"], "starts_at": "2027-03-09T14:00:00+07:00",
+                                           "staff_email": "lina@example.com"}, USER)

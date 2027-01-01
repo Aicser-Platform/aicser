@@ -19725,7 +19725,8 @@
     "form_repeat_add": "Thêm dòng từ…",
     "form_repeat_none": "Nhóm lặp lại điền vào bảng liên kết với {table}. Hãy thêm trước một trường liên kết tới {table} trong bảng đó.",
     "form_shuffle": "Xáo trộn",
-    "form_shuffle_hint": "Mỗi người thấy các lựa chọn theo thứ tự riêng."
+    "form_shuffle_hint": "Mỗi người thấy các lựa chọn theo thứ tự riêng.",
+    "form_booking_with": "Với {name}"
   },
   "drives": {
     "title": "Đồng bộ với ổ đĩa",
@@ -25102,5 +25103,29 @@
     "discarded": "Đã bỏ chiến dịch.",
     "stop": "Dừng gửi",
     "discard": "Bỏ"
+  },
+  "calendar_settings": {
+    "title": "Lịch của bạn",
+    "hint": "Kết nối lịch Google hoặc Microsoft của riêng bạn. Mỗi mục bên dưới do bạn tự bật hoặc tắt.",
+    "connect_google": "Kết nối Google Lịch",
+    "connect_microsoft": "Kết nối lịch Outlook",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "Đã kết nối lịch.",
+    "broken": "Cần đăng nhập lại",
+    "sign_in_again": "Đăng nhập",
+    "disconnect": "Ngắt kết nối",
+    "disconnect_title": "Ngắt kết nối lịch?",
+    "disconnect_hint": "Các lượt đặt đã thêm vẫn giữ nguyên; lượt mới sẽ không được thêm và giờ bận không còn được tính.",
+    "choice_busy": "Không nhận đặt lịch khi tôi bận",
+    "choice_busy_hint": "Biểu mẫu và trang khách hàng không đưa ra giờ bạn bận trong lịch. Chỉ đọc bận hay rảnh, không đọc nội dung sự kiện.",
+    "choice_add_bookings": "Thêm lịch hẹn của tôi vào lịch",
+    "choice_add_bookings_hint": "Lượt đặt giao cho bạn hiện trong lịch, di chuyển theo và biến mất khi bị hủy.",
+    "choice_booking_link": "Liên kết đặt lịch của tôi",
+    "choice_booking_link_hint": "Liên kết tới biểu mẫu đặt lịch, đặt với bạn và chỉ đưa ra giờ bạn rảnh. Tắt đi thì liên kết ngừng hoạt động.",
+    "links": "Liên kết đặt lịch của bạn",
+    "links_none": "Chưa có biểu mẫu đặt lịch công khai nêu tên nhân viên. Quản trị viên có thể thêm trong ứng dụng Đặt lịch.",
+    "copy": "Sao chép liên kết của {form}",
+    "privacy": "Chỉ bạn thấy và thay đổi được. Aicser chỉ đọc khi nào bạn bận và chỉ sửa các sự kiện do nó thêm vào."
   }
 }

@@ -19725,7 +19725,8 @@
     "form_repeat_add": "Tambah baris dari…",
     "form_repeat_none": "Grup berulang mengisi tabel yang tertaut ke {table}. Tambahkan dulu kolom catatan tertaut ke {table} di tabel itu.",
     "form_shuffle": "Acak",
-    "form_shuffle_hint": "Setiap orang melihat pilihan dalam urutannya sendiri."
+    "form_shuffle_hint": "Setiap orang melihat pilihan dalam urutannya sendiri.",
+    "form_booking_with": "Dengan {name}"
   },
   "drives": {
     "title": "Sinkronkan ke drive Anda",
@@ -25102,5 +25103,29 @@
     "discarded": "Kampanye dibuang.",
     "stop": "Hentikan pengiriman",
     "discard": "Buang"
+  },
+  "calendar_settings": {
+    "title": "Kalender Anda",
+    "hint": "Hubungkan kalender Google atau Microsoft Anda. Setiap bagian di bawah bisa Anda nyalakan atau matikan.",
+    "connect_google": "Hubungkan Google Kalender",
+    "connect_microsoft": "Hubungkan kalender Outlook",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "Kalender terhubung.",
+    "broken": "Masuk lagi",
+    "sign_in_again": "Masuk",
+    "disconnect": "Putuskan",
+    "disconnect_title": "Putuskan kalender Anda?",
+    "disconnect_hint": "Pemesanan yang sudah ditambahkan tetap ada; yang baru tidak ditambahkan dan waktu sibuknya tidak dihitung lagi.",
+    "choice_busy": "Jangan terima pemesanan saat saya sibuk",
+    "choice_busy_hint": "Formulir dan halaman pelanggan tidak menawarkan waktu saat kalender Anda sibuk. Hanya sibuk atau kosong yang dibaca, bukan isi acaranya.",
+    "choice_add_bookings": "Tambahkan pemesanan saya ke kalender",
+    "choice_add_bookings_hint": "Pemesanan untuk Anda muncul di kalender, ikut berpindah, dan hilang jika dibatalkan.",
+    "choice_booking_link": "Tautan pemesanan saya",
+    "choice_booking_link_hint": "Tautan ke formulir pemesanan yang memesan dengan Anda dan hanya menawarkan waktu kosong Anda. Mematikannya membuat tautan tidak berlaku.",
+    "links": "Tautan pemesanan Anda",
+    "links_none": "Belum ada formulir pemesanan publik yang menyebut staf. Admin bisa menambahkannya di aplikasi Pemesanan.",
+    "copy": "Salin tautan untuk {form}",
+    "privacy": "Hanya Anda yang melihat dan mengubah ini. Aicser hanya membaca kapan Anda sibuk, dan hanya mengubah acara yang ditambahkannya."
   }
 }

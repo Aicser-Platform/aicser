@@ -19725,7 +19725,8 @@
     "form_repeat_add": "Añadir filas de…",
     "form_repeat_none": "Los grupos repetidos llenan una tabla vinculada a {table}. Primero añade en esa tabla un campo de registro vinculado a {table}.",
     "form_shuffle": "Mezclar",
-    "form_shuffle_hint": "Cada persona ve las opciones en su propio orden."
+    "form_shuffle_hint": "Cada persona ve las opciones en su propio orden.",
+    "form_booking_with": "Con {name}"
   },
   "drives": {
     "title": "Sincroniza con tus unidades",
@@ -25102,5 +25103,29 @@
     "discarded": "Campaña descartada.",
     "stop": "Detener el envío",
     "discard": "Descartar"
+  },
+  "calendar_settings": {
+    "title": "Tu calendario",
+    "hint": "Conecta tu propio calendario de Google o Microsoft. Cada opción de abajo la activas o desactivas tú.",
+    "connect_google": "Conectar Google Calendar",
+    "connect_microsoft": "Conectar calendario de Outlook",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "Calendario conectado.",
+    "broken": "Vuelve a iniciar sesión",
+    "sign_in_again": "Iniciar sesión",
+    "disconnect": "Desconectar",
+    "disconnect_title": "¿Desconectar tu calendario?",
+    "disconnect_hint": "Las reservas ya añadidas se quedan; no se añadirán nuevas y sus horas ocupadas dejan de contar.",
+    "choice_busy": "No aceptar reservas cuando estoy ocupado",
+    "choice_busy_hint": "Los formularios y la página del cliente no ofrecen horas en que tu calendario está ocupado. Solo se lee ocupado o libre, nunca de qué trata el evento.",
+    "choice_add_bookings": "Añadir mis reservas a mi calendario",
+    "choice_add_bookings_hint": "Las reservas que te asignan aparecen en tu calendario, se mueven con ellas y se quitan si se cancelan.",
+    "choice_booking_link": "Mi enlace de reservas",
+    "choice_booking_link_hint": "Un enlace al formulario de reservas que reserva contigo y solo ofrece tus horas libres. Al desactivarlo el enlace deja de funcionar.",
+    "links": "Tus enlaces de reservas",
+    "links_none": "Aún no hay un formulario público de reservas con personal asignado. Un administrador puede añadirlo en una app de Reservas.",
+    "copy": "Copiar el enlace de {form}",
+    "privacy": "Solo tú ves y cambias esto. Aicser solo lee cuándo estás ocupado y solo cambia los eventos que añadió."
   }
 }

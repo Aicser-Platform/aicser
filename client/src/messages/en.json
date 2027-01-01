@@ -19725,7 +19725,8 @@
     "form_repeat_add": "Add rows from…",
     "form_repeat_none": "Repeating groups fill a table linked to {table}. Add a linked-record field pointing to {table} in that table first.",
     "form_shuffle": "Shuffle",
-    "form_shuffle_hint": "Each person sees the choices in their own order."
+    "form_shuffle_hint": "Each person sees the choices in their own order.",
+    "form_booking_with": "With {name}"
   },
   "drives": {
     "title": "Sync to your drives",
@@ -25102,5 +25103,29 @@
     "discarded": "Campaign discarded.",
     "stop": "Stop sending",
     "discard": "Discard"
+  },
+  "calendar_settings": {
+    "title": "Your calendar",
+    "hint": "Connect your own Google or Microsoft calendar. Each part below is yours to turn on or off.",
+    "connect_google": "Connect Google Calendar",
+    "connect_microsoft": "Connect Outlook calendar",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "Calendar connected.",
+    "broken": "Sign in again",
+    "sign_in_again": "Sign in",
+    "disconnect": "Disconnect",
+    "disconnect_title": "Disconnect your calendar?",
+    "disconnect_hint": "Bookings already added stay in it; new ones won't be added and its busy times stop counting.",
+    "choice_busy": "Keep bookings off my busy times",
+    "choice_busy_hint": "Forms and the customer page don't offer times you're busy in your calendar. Only busy or free is read, never what the event is.",
+    "choice_add_bookings": "Add my bookings to my calendar",
+    "choice_add_bookings_hint": "Bookings given to you appear in your calendar, move when they move and leave when cancelled.",
+    "choice_booking_link": "My booking link",
+    "choice_booking_link_hint": "A link to your organization's booking form that books with you and offers only your free times. Turning it off stops the link working.",
+    "links": "Your booking links",
+    "links_none": "No public booking form that names a staff member yet. An admin can add one in a Bookings app.",
+    "copy": "Copy the link for {form}",
+    "privacy": "Only you see and change these. Aicser reads only when you're busy, and changes only the events it added."
   }
 }

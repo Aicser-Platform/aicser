@@ -19725,7 +19725,8 @@
     "form_repeat_add": "从以下表添加行…",
     "form_repeat_none": "重复组会填写与 {table} 关联的表。请先在该表中添加指向 {table} 的关联字段。",
     "form_shuffle": "打乱顺序",
-    "form_shuffle_hint": "每个人看到的选项顺序各不相同。"
+    "form_shuffle_hint": "每个人看到的选项顺序各不相同。",
+    "form_booking_with": "预约对象：{name}"
   },
   "drives": {
     "title": "同步到云盘",
@@ -25102,5 +25103,29 @@
     "discarded": "已放弃活动。",
     "stop": "停止发送",
     "discard": "放弃"
+  },
+  "calendar_settings": {
+    "title": "你的日历",
+    "hint": "连接你自己的 Google 或 Microsoft 日历。下面每一项都由你自己开启或关闭。",
+    "connect_google": "连接 Google 日历",
+    "connect_microsoft": "连接 Outlook 日历",
+    "kind_google": "Google",
+    "kind_microsoft": "Microsoft",
+    "connected": "日历已连接。",
+    "broken": "需要重新登录",
+    "sign_in_again": "登录",
+    "disconnect": "断开连接",
+    "disconnect_title": "断开你的日历？",
+    "disconnect_hint": "已添加的预约会保留；不再添加新预约，忙碌时间也不再计入。",
+    "choice_busy": "忙碌时不接受预约",
+    "choice_busy_hint": "表单和客户页面不会提供你日历中忙碌的时间。只读取忙碌或空闲，从不读取活动内容。",
+    "choice_add_bookings": "把我的预约加到日历",
+    "choice_add_bookings_hint": "分配给你的预约会出现在日历中，随之调整，取消后移除。",
+    "choice_booking_link": "我的预约链接",
+    "choice_booking_link_hint": "指向预约表单的链接，与你预约且只提供你空闲的时间。关闭后链接失效。",
+    "links": "你的预约链接",
+    "links_none": "还没有指定员工的公开预约表单。管理员可以在预约应用中添加。",
+    "copy": "复制 {form} 的链接",
+    "privacy": "只有你能查看和更改这些。Aicser 只读取你何时忙碌，也只更改它自己添加的活动。"
   }
 }
