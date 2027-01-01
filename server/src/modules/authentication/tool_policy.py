@@ -22,6 +22,7 @@ ROUTES = {
     "authentication.two_factor_enroll_start": hidden(_SIGNIN),
     "authentication.two_factor_enroll_confirm": hidden(_SIGNIN),
     "authentication.two_factor_disable": hidden(_SIGNIN), "authentication.token_exchange": hidden(_SIGNIN),
+    "authentication.password_check": hidden(_SIGNIN),
     "authentication.rbac.health_check": hidden("Health probe."),
     "authentication.rbac.list_permissions": hidden(_ROLES), "authentication.rbac.get_role_permissions": hidden(_ROLES),
     "authentication.rbac.assign_role": hidden(_ROLES), "authentication.rbac.revoke_role": hidden(_ROLES),

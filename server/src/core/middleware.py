@@ -232,6 +232,7 @@ class ApiRouteRateLimitMiddleware(BaseHTTPMiddleware):
         # Both send email to an address someone typed.
         ("/feed/public/digest/subscribe", 5, 60),
         ("/auth/forgot-password", 5, 60),
+        ("/auth/password-check", 20, 60),
         ("/auth/reset-password", 10, 60),
         ("/auth/change-password", 10, 60),
         ("/auth/token/api-key", 30, 60),

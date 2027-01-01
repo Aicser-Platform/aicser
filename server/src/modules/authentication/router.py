@@ -1,6 +1,8 @@
 import os
+from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException, Response, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 import logging
 
@@ -147,6 +149,10 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
 @router.post("/auth/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(body: RegisterRequest, response: Response, db: AsyncSession = Depends(get_async_session)):
     _reject_if_sso_only()
+    from src.shared.leaked_passwords import MESSAGE, leaked
+
+    if await leaked(body.password):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=MESSAGE)
     try:
         user = await _register(db, body.email, body.username, body.password)
     except ValueError as e:
@@ -249,6 +255,20 @@ async def exchange_api_key(request: Request, db: AsyncSession = Depends(get_asyn
     }
 
 
+class PasswordCheckRequest(BaseModel):
+    password: str = Field(min_length=1, max_length=256)
+
+
+@router.post("/auth/password-check")
+async def password_check(body: PasswordCheckRequest) -> Dict[str, Any]:
+    """Whether a password is known from data leaks, asked by the apps before they hand a new password to another
+    sign-in service (Supabase), where this server never sees it. Nothing is stored or logged; limited per address."""
+    from src.shared.leaked_passwords import MESSAGE, leaked
+
+    bad = await leaked(body.password)
+    return {"leaked": bad, **({"message": MESSAGE} if bad else {})}
+
+
 @router.post("/auth/forgot-password", response_model=PasswordResetMessageResponse)
 async def forgot_password(
     body: ForgotPasswordRequest,
@@ -295,8 +315,11 @@ async def change_password(
         await change_user_password(db, str(payload["sub"]), body.password, body.current_password)
     except ValueError as e:
         detail = str(e)
+        from src.shared.leaked_passwords import MESSAGE as LEAKED
+
         status_code = (
-            status.HTTP_401_UNAUTHORIZED if detail in ("Current password is incorrect", "Invalid verification code") else status.HTTP_404_NOT_FOUND
+            status.HTTP_401_UNAUTHORIZED if detail in ("Current password is incorrect", "Invalid verification code")
+            else status.HTTP_400_BAD_REQUEST if detail == LEAKED else status.HTTP_404_NOT_FOUND
         )
         raise HTTPException(status_code=status_code, detail=detail)
     return {"message": "Password updated"}
