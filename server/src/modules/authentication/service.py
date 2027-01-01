@@ -228,7 +228,8 @@ async def register_user(db: AsyncSession, email: str, username: str, password: s
     if result.scalars().first():
         raise ValueError("Email already registered with local account")
     user = User(
-        email=email,
+        # Stored as one spelling, so two sign-ups that differ only in capitals can't both get through.
+        email=normalized,
         username=username,
         hashed_password=hash_password(password),
         provider="ce",

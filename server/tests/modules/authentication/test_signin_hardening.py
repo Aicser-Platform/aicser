@@ -258,3 +258,48 @@ async def test_a_passkey_sign_in_meets_a_two_step_rule(monkeypatch):
         await S.enforce(request, {"sub": user})
     assert err.value.detail["error"] == "two_step_required"
     await S.enforce(request, {"sub": user, "amr": ["webauthn"]})
+
+
+# --- one account per person ---------------------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_passkeys_work_on_a_supabase_server_but_not_behind_an_organizations_own_sign_in(monkeypatch):
+    from src.modules.authentication.router import passkeys_login_options
+
+    monkeypatch.setenv("AUTH_PROVIDER", "supabase")
+    assert (await passkeys_login_options())["challenge_id"]
+    monkeypatch.setenv("AUTH_PROVIDER", "keycloak")
+    with pytest.raises(HTTPException) as err:
+        await passkeys_login_options()
+    assert err.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_a_new_password_account_keeps_one_spelling_of_its_email(monkeypatch):
+    from src.modules.authentication import service
+
+    added = []
+
+    class _Result:
+        def scalars(self):
+            return self
+
+        def first(self):
+            return None
+
+    class _Db:
+        async def execute(self, *a, **k):
+            return _Result()
+
+        def add(self, row):
+            added.append(row)
+
+        async def commit(self):
+            pass
+
+        async def refresh(self, row):
+            pass
+
+    monkeypatch.setattr(service, "hash_password", lambda p: "hashed")
+    await service.register_user(_Db(), "  Ada@Example.COM ", "ada", "a long password")
+    assert added[0].email == "ada@example.com"

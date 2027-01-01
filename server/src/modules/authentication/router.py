@@ -329,6 +329,17 @@ class PasskeyRenameRequest(BaseModel):
     name: str = Field(min_length=1, max_length=80)
 
 
+def _reject_if_passkeys_off() -> None:
+    """Passkeys sign people in to this server's own accounts and to Supabase ones (the usual cloud). An organization
+    that sends everyone through its own identity provider (Keycloak, Entra) keeps that as the only way in."""
+    from src.core.edition import is_ee_enabled
+
+    provider = os.getenv("AUTH_PROVIDER", "local").strip().lower()
+    if is_ee_enabled() and provider not in ("", "local", "supabase", "supbase"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="Sign in through your organization's identity provider.")
+
+
 def _passkey_error(exc: Exception) -> HTTPException:
     return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
 
@@ -417,7 +428,7 @@ def _uuid_or_404(value: str) -> str:
 async def passkeys_login_options() -> Dict[str, Any]:
     from src.modules.authentication import passkeys as P
 
-    _reject_if_sso_only()
+    _reject_if_passkeys_off()
     return P.login_options()
 
 
@@ -432,7 +443,7 @@ async def passkeys_login_verify(body: PasskeyVerifyRequest, request: Request, re
     from src.shared.middleware.audit_logger import log_audit_event
     from src.shared.security_policy import account_off
 
-    _reject_if_sso_only()
+    _reject_if_passkeys_off()
     ip = abuse.address(request) or None
     try:
         user_id = await P.login(db, body.challenge_id, body.credential)
