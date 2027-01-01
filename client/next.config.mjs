@@ -134,8 +134,10 @@ const sentryEnabled = Boolean(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The client type-checks clean (0 errors); a type error now fails the build instead of shipping.
+  // NEXT_SKIP_TYPECHECK=1 (local `make ee-serial` / `ee-slim` only) skips the check inside `next build`: it runs
+  // beside webpack and needs gigabytes on a small machine; the checks run `tsc` on their own anyway.
   typescript: {
-    ignoreBuildErrors: false,
+    ignoreBuildErrors: process.env.NEXT_SKIP_TYPECHECK === '1',
   },
 
   // Allow local builds when Docker left a root-owned `.next` cache.
