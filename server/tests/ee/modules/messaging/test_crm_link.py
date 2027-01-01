@@ -56,9 +56,11 @@ def crm(monkeypatch):
     async def crm_app(org, app_id):
         return app if app_id == "app1" else None
 
-    async def list_records(app_, entity, conditions, limit):
-        c = conditions[0]
-        return {"records": [r for r in rows[entity] if r.get(c["field"]) == c["value"]][:limit]}
+    async def people_in(app_, entity, limit=2, **by):
+        (field, value), = by.items()
+        digits = lambda v: "".join(ch for ch in str(v or "") if ch.isdigit())[-8:]  # noqa: E731 - the platform's phone rule
+        same = (lambda r: digits(r.get("phone")) == digits(value)) if field == "phone" else (lambda r: r.get(field) == value)
+        return [r for r in rows[entity] if same(r)][:limit]
 
     async def write_record(app_, entity, values, user_id, via):
         row = {"id": f"{entity}-{len(rows[entity]) + 1}", **values}
@@ -69,7 +71,7 @@ def crm(monkeypatch):
         linked.append(kw["record"])
 
     monkeypatch.setattr(crm_link, "crm_app", crm_app)
-    monkeypatch.setattr(R, "list_records", list_records)
+    monkeypatch.setattr("src.modules.apps.customer_page.people_in", people_in)
     monkeypatch.setattr(R, "write_record", write_record)
     monkeypatch.setattr(S, "set_contact", set_contact)
     return SimpleNamespace(rows=rows, linked=linked)
@@ -91,11 +93,11 @@ async def test_new_people_become_leads_only_when_the_account_asks(crm):
 async def test_people_the_crm_has_are_linked_never_guessed(crm):
     from src.modules.messaging.crm_link import link_or_lead
 
-    crm.rows["contacts"].append({"id": "k1", "full_name": "Dara", "phone": "+85512345678"})
+    crm.rows["contacts"].append({"id": "k1", "full_name": "Dara", "phone": "012 345 678"})  # typed the local way
     got = await link_or_lead(_turn(provider="whatsapp", settings={"leads_app": "app1"}, contact={"phone": "+85512345678"}))
     assert got == {"entity": "contacts", "id": "k1", "made": False} and not crm.rows["leads"]
     # Two records with the same number: a person decides; a lead is not linked to either.
-    crm.rows["contacts"].append({"id": "k2", "full_name": "Dara's shop", "phone": "+85512345678"})
+    crm.rows["contacts"].append({"id": "k2", "full_name": "Dara's shop", "phone": "+855 12 345 678"})
     got = await link_or_lead(_turn(provider="whatsapp", settings={"leads_app": "app1"}, contact={"id": "c2", "phone": "+85512345678"}))
     assert got["made"] is True and crm.linked[-1]["id"] == got["id"]
 
