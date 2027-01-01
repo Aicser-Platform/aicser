@@ -17318,7 +17318,8 @@
     "topup_cap": "Batas bulanan",
     "topup_save": "Simpan",
     "topup_saved": "Tersimpan",
-    "topup_spent": "${spent} dari ${cap} terpakai bulan ini"
+    "topup_spent": "${spent} dari ${cap} terpakai bulan ini",
+    "packs_hint_ai": "Anda menghabiskan ${spent} untuk kredit dalam 30 hari terakhir. Memberi AI ke anggota Light di Kursi seharga ${price} per bulan dengan {credits} kredit termasuk."
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

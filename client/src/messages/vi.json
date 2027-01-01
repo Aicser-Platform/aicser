@@ -17318,7 +17318,8 @@
     "topup_cap": "Hạn mức hằng tháng",
     "topup_save": "Lưu",
     "topup_saved": "Đã lưu",
-    "topup_spent": "Đã dùng ${spent} trên ${cap} tháng này"
+    "topup_spent": "Đã dùng ${spent} trên ${cap} tháng này",
+    "packs_hint_ai": "Bạn đã chi ${spent} cho tín dụng trong 30 ngày qua. Thêm AI cho một thành viên Light trong Chỗ ngồi có giá ${price} mỗi tháng kèm {credits} tín dụng."
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

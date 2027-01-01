@@ -17318,7 +17318,8 @@
     "topup_cap": "Limite mensuelle",
     "topup_save": "Enregistrer",
     "topup_saved": "Enregistré",
-    "topup_spent": "${spent} sur ${cap} utilisés ce mois-ci"
+    "topup_spent": "${spent} sur ${cap} utilisés ce mois-ci",
+    "packs_hint_ai": "Vous avez dépensé ${spent} en crédits ces 30 derniers jours. Donner l'IA à un membre Light dans Sièges coûte ${price} par mois avec {credits} crédits inclus."
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

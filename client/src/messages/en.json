@@ -17318,7 +17318,8 @@
     "topup_cap": "Monthly limit",
     "topup_save": "Save",
     "topup_saved": "Saved",
-    "topup_spent": "${spent} of ${cap} used this month"
+    "topup_spent": "${spent} of ${cap} used this month",
+    "packs_hint_ai": "You spent ${spent} on credits in the last 30 days. Giving a Light member AI in Seats is ${price} a month with {credits} credits included."
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

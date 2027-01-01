@@ -104,7 +104,7 @@ def test_packs_are_used_oldest_first_and_expire():
 
 
 def test_credit_pack_offer():
-    assert CREDIT_PACK == {"credits": 1000, "price": 10.0, "valid_days": 365}
+    assert CREDIT_PACK == {"credits": 1000, "price": 15.0, "valid_days": 365}
 
 
 def test_overage_pools_quotas_across_paid_seats():

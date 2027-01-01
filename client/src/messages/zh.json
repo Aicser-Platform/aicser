@@ -17318,7 +17318,8 @@
     "topup_cap": "每月上限",
     "topup_save": "保存",
     "topup_saved": "已保存",
-    "topup_spent": "本月已用 ${spent}，上限 ${cap}"
+    "topup_spent": "本月已用 ${spent}，上限 ${cap}",
+    "packs_hint_ai": "过去 30 天你在积分上花了 ${spent}。在席位中为一位 Light 成员开通 AI，每月 ${price}，含 {credits} 积分。"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

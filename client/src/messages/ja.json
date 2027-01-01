@@ -17318,7 +17318,8 @@
     "topup_cap": "月の上限",
     "topup_save": "保存",
     "topup_saved": "保存しました",
-    "topup_spent": "今月 ${cap} のうち ${spent} を使用"
+    "topup_spent": "今月 ${cap} のうち ${spent} を使用",
+    "packs_hint_ai": "過去30日間でクレジットに${spent}使いました。シートでLightメンバーにAIを付けると月${price}で、{credits}クレジットが含まれます。"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

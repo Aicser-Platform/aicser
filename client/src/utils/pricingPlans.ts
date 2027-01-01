@@ -36,7 +36,7 @@ export const MEMBER_PRICES = {
 export const AI_CREDITS_PER_AI_MEMBER = 900;
 
 /** Extra credits, on any plan; they last 12 months (server: plans.CREDIT_PACK). */
-export const CREDIT_PACK = { credits: 1000, price: 10, validDays: 365 } as const;
+export const CREDIT_PACK = { credits: 1000, price: 15, validDays: 365 } as const;
 
 /** Aicser Personal: one-time desktop license with two years of updates (server: plans.PERSONAL_LICENSE). */
 export const PERSONAL_LICENSE = { price: 149, renewalPrice: 69, updateYears: 2, devices: 3 } as const;

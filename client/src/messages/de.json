@@ -17318,7 +17318,8 @@
     "topup_cap": "Monatslimit",
     "topup_save": "Speichern",
     "topup_saved": "Gespeichert",
-    "topup_spent": "${spent} von ${cap} in diesem Monat genutzt"
+    "topup_spent": "${spent} von ${cap} in diesem Monat genutzt",
+    "packs_hint_ai": "Sie haben in den letzten 30 Tagen ${spent} für Guthaben ausgegeben. Einem Light-Mitglied unter Plätze KI zu geben kostet ${price} im Monat mit {credits} Guthaben inklusive."
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",

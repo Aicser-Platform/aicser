@@ -17318,7 +17318,8 @@
     "topup_cap": "วงเงินรายเดือน",
     "topup_save": "บันทึก",
     "topup_saved": "บันทึกแล้ว",
-    "topup_spent": "ใช้ไป ${spent} จาก ${cap} ในเดือนนี้"
+    "topup_spent": "ใช้ไป ${spent} จาก ${cap} ในเดือนนี้",
+    "packs_hint_ai": "คุณใช้ ${spent} ไปกับเครดิตใน 30 วันที่ผ่านมา การเพิ่ม AI ให้สมาชิก Light ในที่นั่ง ราคา ${price} ต่อเดือน รวม {credits} เครดิต"
   },
   "plant": {
     "subtitle": "Organize signals into sites, lines and machines. Health and alerts follow from here.",
