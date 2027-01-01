@@ -160,6 +160,10 @@
   bottom: -0.375rem;
 }
 
+.aicser-ui .-left-0\.5 {
+  left: -0.125rem;
+}
+
 .aicser-ui .-left-1\.5 {
   left: -0.375rem;
 }
@@ -444,6 +448,10 @@
   z-index: 50;
 }
 
+.aicser-ui .z-\[10000\] {
+  z-index: 10000;
+}
+
 .aicser-ui .z-\[1000\] {
   z-index: 1000;
 }
@@ -577,6 +585,11 @@
 .aicser-ui .mx-3 {
   margin-left: 0.75rem;
   margin-right: 0.75rem;
+}
+
+.aicser-ui .mx-4 {
+  margin-left: 1rem;
+  margin-right: 1rem;
 }
 
 .aicser-ui .mx-auto {
@@ -951,6 +964,11 @@
 .aicser-ui .size-0 {
   width: 0px;
   height: 0px;
+}
+
+.aicser-ui .size-1 {
+  width: 0.25rem;
+  height: 0.25rem;
 }
 
 .aicser-ui .size-1\.5 {
@@ -1654,8 +1672,16 @@
   min-height: 58px;
 }
 
+.aicser-ui .min-h-\[65px\] {
+  min-height: 65px;
+}
+
 .aicser-ui .min-h-\[68px\] {
   min-height: 68px;
+}
+
+.aicser-ui .min-h-\[70vh\] {
+  min-height: 70vh;
 }
 
 .aicser-ui .min-h-\[88px\] {
@@ -2016,6 +2042,10 @@
 
 .aicser-ui .w-\[88px\] {
   width: 88px;
+}
+
+.aicser-ui .w-\[9\.5rem\] {
+  width: 9.5rem;
 }
 
 .aicser-ui .w-\[90px\] {

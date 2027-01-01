@@ -146,6 +146,35 @@ async def test_assistants_take_turns_until_one_says_done(engine, org):
         assert await agent_task_notifications(db, o.ana) == []
 
 
+async def test_a_finished_turn_reaches_the_talk_through_the_usual_finish(engine, org):
+    """Turns carry notify=never (no email per turn), which must not keep the talk from hearing that a turn ended."""
+    from src.modules.agent import notify
+    from src.modules.agent import workspace as W
+
+    o = org
+    talk = await T.start(o.id, o.ana, o.channel, agent_ids=[o.sales, o.finance], goal="Agree a Q3 discount limit")
+    run = await W.get_run(engine[0])
+    await notify.notify_finished(SimpleNamespace(id=run.id, context=run.context, organization_id=o.id, status="completed",
+                                                 result={"answer": "Up to 15% for annual deals."}, goal=run.goal,
+                                                 user_id=run.user_id, unattended=False))
+    talk = await T.get(o.id, o.ana, talk["id"])
+    assert talk["turns"] == 1 and talk["speaking"] == o.finance and len(engine) == 2
+
+
+async def test_a_turn_that_ended_unheard_carries_on_when_the_talk_is_read(engine, org):
+    o = org
+    talk = await T.start(o.id, o.ana, o.channel, agent_ids=[o.sales, o.finance], goal="Agree a Q3 discount limit")
+    async with async_session() as db:
+        await db.execute(text("UPDATE agent_runs SET status = 'completed', finished_at = now(), "
+                              "result = CAST(:r AS jsonb) WHERE id = CAST(:i AS uuid)"),
+                         {"r": '{"answer": "Up to 15% for annual deals."}', "i": engine[0]})
+        await db.commit()
+    talk = await T.get(o.id, o.ana, talk["id"])
+    assert talk["turns"] == 1 and talk["speaking"] == o.finance and len(engine) == 2
+    turns = [m for m in await _thread(o, talk) if m["kind"] == "ai"]
+    assert [m["body"] for m in turns] == ["Up to 15% for annual deals."]
+
+
 async def test_stop_cancels_the_turn_and_continue_adds_turns(engine, org):
     o = org
     talk = await T.start(o.id, o.ana, o.channel, agent_ids=[o.sales, o.finance], goal="Plan the launch", max_turns=2)

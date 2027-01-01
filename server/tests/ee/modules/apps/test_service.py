@@ -181,7 +181,7 @@ async def test_published_app_reads_live_records_only_and_cannot_write(svc, monke
     live = await S.write_record(app, "accounts", {"name": "Live"}, USER)
     gone = await S.write_record(app, "accounts", {"name": "Gone"}, USER)
     await S.delete_record(app, "accounts", gone["id"], USER)
-    with pytest.raises(S.AppError, match="limited to some people"):  # closed by default
+    with pytest.raises(S.AppError, match="Only the people added"):  # closed by default
         await S.publish(str(app.id), USER)
     await S.set_access(app, {"default_role": "viewer"}, None)
     out = await S.publish(str(app.id), USER)

@@ -45,5 +45,5 @@ def test_an_open_app_reports_everything_and_a_closed_one_cannot_be_shared_with_a
     assert access.reporting_scope(SPEC, {}) == {"staff": ["full_name", "salary"], "reviews": ["notes"]}
     assert len(_views(None)) == 2
     assert access.publish_problem({"default_role": "viewer"}) is None
-    assert "limited to some people" in access.publish_problem({})  # closed until someone opens it (policy.py)
-    assert "limited to some people" in access.publish_problem({"default_role": "none"})
+    assert "Only the people added" in access.publish_problem({})  # closed until someone opens it (policy.py)
+    assert "Only the people added" in access.publish_problem({"default_role": "none"})
