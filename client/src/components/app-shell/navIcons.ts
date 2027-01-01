@@ -8,7 +8,6 @@ import {
   Bot,
   Workflow,
   ChartColumn,
-  Folders,
   House,
   Code2,
   Database,
@@ -73,7 +72,6 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   'sec-home': House,
   'sec-ask': Wand2,
   'sec-analyze': ChartLine,
-  'sec-files': Folders,
   'sec-data': Database,
   'sec-automate': Workflow,
 };

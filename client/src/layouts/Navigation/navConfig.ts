@@ -1,8 +1,8 @@
 /** Route → the sidebar section holding it, so the section opens on that page. */
 export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/query-editor': ['sec-analyze'],
-  '/notebooks': ['sec-files'],
-  '/spatial': ['sec-files'],
+  '/notebooks': ['sec-analyze'],
+  '/spatial': ['sec-analyze'],
   '/models': ['sec-analyze'],
   '/ai-decisions': ['sec-analyze'],
   '/data': ['sec-data'],
@@ -19,7 +19,6 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/agent': ['sec-automate'],
   '/agents': ['sec-automate'],
   '/alerts': ['sec-automate'],
-  '/drive': ['sec-files'],
   '/dashboards': ['sec-analyze'],
 };
 
@@ -76,7 +75,6 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   'sec-home': 'cat_home',
   'sec-ask': 'cat_ask',
   'sec-analyze': 'cat_analyze',
-  'sec-files': 'cat_files',
   'sec-automate': 'cat_automate',
   'sec-apps': 'cat_apps',
   'query-editor': 'query',
@@ -107,8 +105,8 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
 export const NAV_PARENT_GROUP: Record<string, string> = {
   'chart-designer': 'sec-analyze',
   'query-editor': 'sec-analyze',
-  notebooks: 'sec-files',
-  spatial: 'sec-files',
+  notebooks: 'sec-analyze',
+  spatial: 'sec-analyze',
   models: 'sec-analyze',
   'ai-decisions': 'sec-analyze',
   apps: 'sec-automate',
@@ -159,7 +157,6 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   'sec-home': 'hint_home',
   'sec-ask': 'hint_ask_home',
   'sec-analyze': 'hint_analyze',
-  'sec-files': 'hint_files',
   'sec-data': 'hint_my_data',
   'sec-automate': 'hint_automate',
   'sec-apps': 'hint_apps',
@@ -199,7 +196,7 @@ export function flattenNavLinks(items: NavItemDef[]): NavLinkDef[] {
 
 /** Maps (/spatial) is switched off until it's ready; NEXT_PUBLIC_FEATURE_MAPS=true brings it back. */
 export const MAPS_ENABLED = process.env.NEXT_PUBLIC_FEATURE_MAPS === 'true';
-const fileTools = (): string[] => ['notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const codeTools = (): string[] => ['notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
 
 const link = (key: string): NavLinkDef => ({ key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
 const top = (key: string): NavItemDef => ({ kind: 'link', key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
@@ -208,16 +205,15 @@ const section = (key: string, children: string[]): NavItemDef => ({
 });
 
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
-  // Everyday pages on their own first (Ask, My work, Company, Shared insights; no heading over them), then four homes
-  // in this order: Automate (the AI team, whose tabs hold workflows and alerts, and mini systems), Files (Drive, with
-  // Docs, Sheets, Slides and Board inside, and notebooks), Analyze (dashboards, charts, queries, predictions) and Data
+  // Everyday pages on their own first (Ask, My work, Company, Shared insights, then Drive with Docs, Sheets, Slides and
+  // Board inside; no heading over them), then three homes in this order: Automate (the AI team, whose tabs hold
+  // workflows and alerts, and mini systems), Analyze (dashboards, charts, SQL then notebooks, predictions) and Data
   // (connect, prepare, manage); Settings in the footer (docs/STRATEGY.md in the desktop repo). Pages hosted as a tab
   // keep an entry of their own only for people without the host (NAV_HOSTS).
   return [
-    ...[...(showAiNav ? ['chat'] : []), 'work', ...(showAiNav ? ['company'] : []), 'feed', 'channels'].map(top),
+    ...[...(showAiNav ? ['chat'] : []), 'work', ...(showAiNav ? ['company'] : []), 'feed', 'drive', 'channels'].map(top),
     section('sec-automate', [...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : []), 'apps']),
-    section('sec-files', ['drive', ...fileTools()]),
-    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', ...codeTools(), 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
 }
@@ -422,8 +418,8 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
 export function buildCommunitySidebarItems(): NavItemDef[] {
   return [
     top('feed'),
-    section('sec-files', ['drive', ...fileTools()]),
-    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor']),
+    top('drive'),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', ...codeTools()]),
     section('sec-data', ['data', 'prepare']),
   ];
 }

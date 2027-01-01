@@ -24,11 +24,11 @@ describe('job-first navigation', () => {
       'work',
       'company',
       'feed',
+      'drive',
       'channels',
       ['sec-automate', ['agent', 'alerts', 'agents', 'apps']],
       // Maps is off by default (NEXT_PUBLIC_FEATURE_MAPS).
-      ['sec-files', ['drive', 'notebooks']],
-      ['sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions']],
+      ['sec-analyze', ['dashboards', 'chart-designer', 'query-editor', 'notebooks', 'models', 'ai-decisions']],
       ['sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']],
     ]);
     // One level of nesting at most: no groups inside sections.
@@ -75,7 +75,7 @@ describe('job-first navigation', () => {
     };
     const topLinks = (items: typeof raw) => items.flatMap((i) => (i.kind === 'link' ? [i.key] : []));
     // Channels are inside Ask: one entry, not two.
-    expect(topLinks(hidden)).toEqual(['chat', 'work', 'feed']);
+    expect(topLinks(hidden)).toEqual(['chat', 'work', 'feed', 'drive']);
     // Without Ask (no AI permission, or Ask turned off) they get their own entry.
     const noAsk = filterSidebarItems(raw, { hasPermission: (p) => p !== 'ai:use' });
     expect(topLinks(noAsk)).toContain('channels');
@@ -165,7 +165,7 @@ describe('organization menu', () => {
   });
 
   it('drops a section once all its items are off', () => {
-    const off = Object.fromEntries(['dashboards', 'chart-designer', 'query-editor', 'models', 'ai-decisions'].map((k) => [k, 'off']));
+    const off = Object.fromEntries(['dashboards', 'chart-designer', 'query-editor', 'notebooks', 'models', 'ai-decisions'].map((k) => [k, 'off']));
     const out = filterSidebarItems(buildEnterpriseSidebarItems(true), { menu: off });
     expect(out.some((i) => i.kind === 'section' && i.key === 'sec-analyze')).toBe(false);
   });
