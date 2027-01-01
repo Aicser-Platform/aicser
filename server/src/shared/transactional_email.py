@@ -90,7 +90,8 @@ def _send_sync(
     else:
         use_tls = os.getenv("SMTP_USE_TLS", "true").lower() in ("1", "true", "yes")
 
-    if "resend.com" in host.lower() and not password:
+    smtp_host = host.lower().rstrip(".")
+    if (smtp_host == "resend.com" or smtp_host.endswith(".resend.com")) and not password:
         raise RuntimeError("SMTP_PASSWORD is required for Resend SMTP")
 
     msg = EmailMessage()
