@@ -598,7 +598,9 @@
     "username_hint": "3〜30文字。英数字とアンダースコアのみ。",
     "username_rules": "英数字とアンダースコアで3〜30文字にしてください。",
     "email_taken": "このメールは既に登録されています。サインインしてください。",
-    "signed_out_trial_over": "トライアルのワークスペースは終了しました。サインインするか、無料アカウントを作成してください。"
+    "signed_out_trial_over": "トライアルのワークスペースは終了しました。サインインするか、無料アカウントを作成してください。",
+    "passkey_sign_in": "パスキーでサインイン",
+    "passkey_failed": "うまくいきませんでした。もう一度試すか、パスワードでサインインしてください。"
   },
   "bi_dashboard": {
     "title": "ビジネスインテリジェンス・ダッシュボード",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "ショップのヒント",
     "notif_kind_shop_tips_desc": "ショップの 1 週間からのアイデアを時々。",
     "notif_kind_app_changes": "使っているミニシステムの変更",
-    "notif_kind_app_changes_desc": "使っている項目や表が削除されたとき、または必須になったとき。"
+    "notif_kind_app_changes_desc": "使っている項目や表が削除されたとき、または必須になったとき。",
+    "passkeys_title": "パスキー",
+    "passkeys_desc": "パスワードの代わりに、指紋・顔認証・デバイスのPINでサインインします。",
+    "passkeys_unsupported": "このブラウザーはパスキーに対応していません。",
+    "passkeys_add": "パスキーを追加",
+    "passkeys_added": "パスキーを追加しました",
+    "passkeys_removed": "パスキーを削除しました",
+    "passkeys_failed": "うまくいきませんでした。もう一度お試しください。",
+    "passkeys_synced": "同期済み",
+    "passkeys_last_used": "最終使用：{date}",
+    "passkeys_never_used": "未使用",
+    "passkeys_rename": "名前を変更",
+    "passkeys_remove": "削除",
+    "passkeys_remove_title": "このパスキーを削除しますか？",
+    "passkeys_remove_desc": "このパスキーではサインインできなくなります。後で再度追加できます。",
+    "passkeys_name": "パスキー名",
+    "passkeys_save": "保存"
   },
   "settings_appearance": {
     "updated_ok": "外観の設定を更新しました！",
@@ -24690,5 +24708,16 @@
     "limit": "最大{count}行",
     "separator": "、",
     "end": "。"
+  },
+  "desktopSignIn": {
+    "lead": "サインインして Aicser アプリに進みます。",
+    "title": "Aicser アプリに進む",
+    "signed_in_as": "{email} としてサインイン中",
+    "continue": "アプリで続ける",
+    "another_account": "別のアカウントを使う",
+    "done_title": "サインインしました",
+    "done_lead": "このタブを閉じてアプリに戻れます。",
+    "failed": "うまくいきませんでした。アプリからもう一度サインインを始めてください。",
+    "bad_request": "このサインインは Aicser アプリからのものではありません。アプリからやり直してください。"
   }
 }

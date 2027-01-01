@@ -32,6 +32,7 @@ from src.modules.authentication.service import (
     confirm_totp_enrollment,
     create_pending_two_factor_login,
     disable_totp,
+    get_user_by_id,
     get_totp_status,
     request_password_reset,
     reset_password_with_token_or_code,
@@ -115,6 +116,10 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
                               metadata={"reason": "account_locked", "email_hash": _email_hash(body.email)})
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                             detail=f"Too many failed sign-ins. Try again in {max(1, wait // 60)} minutes.")
+    from src.shared import captcha
+
+    if captcha.enabled() and await login_guard.recent(body.email, ip) >= captcha.LOGIN_FAILURES_BEFORE_CHECK:
+        await captcha.require(body.captcha_token, ip)
     user = await _authenticate(db, body.email, body.password)
     if not user:
         locked = await login_guard.record_failure(body.email, ip)
@@ -147,8 +152,11 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
 
 
 @router.post("/auth/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def register(body: RegisterRequest, response: Response, db: AsyncSession = Depends(get_async_session)):
+async def register(body: RegisterRequest, request: Request, response: Response, db: AsyncSession = Depends(get_async_session)):
     _reject_if_sso_only()
+    from src.shared import captcha
+
+    await captcha.require(body.captcha_token, abuse.address(request) or None)
     from src.shared.leaked_passwords import MESSAGE, leaked
 
     if await leaked(body.password):
@@ -255,6 +263,201 @@ async def exchange_api_key(request: Request, db: AsyncSession = Depends(get_asyn
     }
 
 
+class HandoffRequest(BaseModel):
+    code_challenge: str = Field(min_length=43, max_length=43)
+    redirect_uri: str = Field(max_length=200)
+
+
+class HandoffRedeemRequest(BaseModel):
+    code: str = Field(min_length=20, max_length=4096)
+    code_verifier: str = Field(min_length=43, max_length=128)
+
+
+@router.post("/auth/desktop-handoff")
+async def desktop_handoff(body: HandoffRequest, request: Request) -> Dict[str, Any]:
+    """The signed-in web page hands this sign-in to the desktop app that opened it: where to send the browser next
+    (the app's own loopback address, with a one-time code only that app can redeem)."""
+    from src.modules.authentication import desktop_handoff as H
+    from src.modules.authentication.deps.auth_bearer import get_current_user
+
+    if not H.valid_redirect(body.redirect_uri):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                            detail="This sign-in didn't come from the Aicser app. Start signing in from the app again.")
+    payload = await get_current_user(request)
+    if "api_key" in (payload.get("amr") or []):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in as a person to continue.")
+    try:
+        code = H.issue(str(payload["sub"]), str(payload.get("email") or ""), body.code_challenge,
+                       [a for a in (payload.get("amr") or ["pwd"]) if isinstance(a, str)][:4])
+    except H.HandoffError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    return {"redirect": f"{body.redirect_uri}?code={code}"}
+
+
+@router.post("/auth/desktop-handoff/redeem", response_model=LoginResponse)
+async def desktop_handoff_redeem(body: HandoffRedeemRequest, request: Request,
+                                 db: AsyncSession = Depends(get_async_session)):
+    """The desktop app's side: the code from its loopback address and the verifier only it holds, for a session."""
+    import time as _time
+
+    from src.modules.authentication import desktop_handoff as H
+    from src.shared.middleware.audit_logger import log_audit_event
+    from src.shared.security_policy import account_off
+
+    try:
+        claims = H.redeem(body.code, body.code_verifier)
+    except H.HandoffError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    user = await get_user_by_id(db, str(claims["sub"]))
+    if not user or account_off(getattr(user, "is_active", None), getattr(user, "status", None)):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="This account is switched off. Contact your administrator or Aicser support.")
+    token = create_access_token(str(user.id), user.email,
+                                extra_claims={"amr": claims.get("amr") or ["pwd"], "auth_time": int(_time.time())})
+    await log_audit_event("login", category="security", user_id=str(user.id), action="desktop_sign_in",
+                          ip_address=abuse.address(request) or None)
+    return LoginResponse.model_validate(user, from_attributes=True).model_copy(update={"access_token": token})
+
+
+class PasskeyVerifyRequest(BaseModel):
+    challenge_id: str = Field(min_length=10, max_length=64)
+    credential: Dict[str, Any]
+    name: str | None = Field(default=None, max_length=80)
+
+
+class PasskeyRenameRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+
+
+def _passkey_error(exc: Exception) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+
+
+async def _person(request: Request) -> Dict[str, Any]:
+    from src.modules.authentication.deps.auth_bearer import get_current_user
+
+    payload = await get_current_user(request)
+    if "api_key" in (payload.get("amr") or []):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sign in as a person to continue.")
+    return payload
+
+
+@router.get("/auth/passkeys")
+async def passkeys_list(request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+
+    payload = await _person(request)
+    return {"passkeys": await P.list_for(db, str(payload["sub"]))}
+
+
+@router.post("/auth/passkeys/register/options")
+async def passkeys_register_options(request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+
+    payload = await _person(request)
+    user = await get_user_by_id(db, str(payload["sub"]))
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Please sign in again.")
+    try:
+        return await P.registration_options(db, user)
+    except P.PasskeyError as exc:
+        raise _passkey_error(exc) from exc
+
+
+@router.post("/auth/passkeys/register/verify")
+async def passkeys_register_verify(body: PasskeyVerifyRequest, request: Request,
+                                   db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    payload = await _person(request)
+    try:
+        added = await P.register(db, str(payload["sub"]), body.challenge_id, body.credential, body.name)
+    except P.PasskeyError as exc:
+        raise _passkey_error(exc) from exc
+    await log_audit_event("passkey_added", category="security", user_id=str(payload["sub"]), action="passkey_add",
+                          ip_address=abuse.address(request) or None)
+    return added
+
+
+@router.patch("/auth/passkeys/{passkey_id}")
+async def passkeys_rename(passkey_id: str, body: PasskeyRenameRequest, request: Request,
+                          db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+
+    payload = await _person(request)
+    if not await P.rename(db, str(payload["sub"]), _uuid_or_404(passkey_id), body.name):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This passkey is no longer here.")
+    return {"ok": True}
+
+
+@router.delete("/auth/passkeys/{passkey_id}")
+async def passkeys_remove(passkey_id: str, request: Request, db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+    from src.shared.middleware.audit_logger import log_audit_event
+
+    payload = await _person(request)
+    if not await P.remove(db, str(payload["sub"]), _uuid_or_404(passkey_id)):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This passkey is no longer here.")
+    await log_audit_event("passkey_removed", category="security", user_id=str(payload["sub"]), action="passkey_remove",
+                          ip_address=abuse.address(request) or None)
+    return {"ok": True}
+
+
+def _uuid_or_404(value: str) -> str:
+    import uuid
+
+    try:
+        return str(uuid.UUID(value))
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="This passkey is no longer here.")
+
+
+@router.post("/auth/passkeys/login/options")
+async def passkeys_login_options() -> Dict[str, Any]:
+    from src.modules.authentication import passkeys as P
+
+    _reject_if_sso_only()
+    return P.login_options()
+
+
+@router.post("/auth/passkeys/login/verify")
+async def passkeys_login_verify(body: PasskeyVerifyRequest, request: Request, response: Response,
+                                db: AsyncSession = Depends(get_async_session)) -> Dict[str, Any]:
+    """Sign in with a passkey. Accounts that sign in through Supabase get a one-time token the page turns into a
+    Supabase session; others get this server's session, marked as a passkey sign-in."""
+    import time as _time
+
+    from src.modules.authentication import passkeys as P
+    from src.shared.middleware.audit_logger import log_audit_event
+    from src.shared.security_policy import account_off
+
+    _reject_if_sso_only()
+    ip = abuse.address(request) or None
+    try:
+        user_id = await P.login(db, body.challenge_id, body.credential)
+    except P.PasskeyError as exc:
+        await log_audit_event("login_failed", category="security", action="passkey_login", ip_address=ip)
+        raise _passkey_error(exc) from exc
+    user = await get_user_by_id(db, user_id)
+    if not user or account_off(getattr(user, "is_active", None), getattr(user, "status", None)):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="This account is switched off. Contact your administrator or Aicser support.")
+    await log_audit_event("login", category="security", user_id=str(user.id), action="passkey_login", ip_address=ip)
+    if str(getattr(user, "provider", "") or "") == "supabase":
+        try:
+            hashed = await P.supabase_session_hint(user.email)
+        except P.PasskeyError as exc:
+            raise _passkey_error(exc) from exc
+        if hashed:
+            return {"supabase": {"token_hash": hashed, "email": user.email}}
+    token = create_access_token(str(user.id), user.email,
+                                extra_claims={"amr": ["webauthn"], "auth_time": int(_time.time())})
+    _set_auth_cookie(response, token)
+    base = LoginResponse.model_validate(user, from_attributes=True).model_copy(update={"access_token": token})
+    return base.model_dump(mode="json")
+
+
 class PasswordCheckRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
@@ -275,6 +478,9 @@ async def forgot_password(
     request: Request,
     db: AsyncSession = Depends(get_async_session),
 ):
+    from src.shared import captcha
+
+    await captcha.require(body.captcha_token, abuse.address(request) or None)
     await request_password_reset(
         db,
         body.email,

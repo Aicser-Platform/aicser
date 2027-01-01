@@ -598,7 +598,9 @@
     "username_hint": "3–30 caracteres: letras, números y guiones bajos.",
     "username_rules": "Usa 3–30 letras, números o guiones bajos.",
     "email_taken": "Ese correo ya tiene una cuenta. Inicia sesión.",
-    "signed_out_trial_over": "Tu espacio de prueba terminó. Inicia sesión o crea una cuenta gratuita para empezar el tuyo."
+    "signed_out_trial_over": "Tu espacio de prueba terminó. Inicia sesión o crea una cuenta gratuita para empezar el tuyo.",
+    "passkey_sign_in": "Iniciar sesión con una llave de acceso",
+    "passkey_failed": "No funcionó. Inténtalo de nuevo o inicia sesión con tu contraseña."
   },
   "bi_dashboard": {
     "title": "Panel de Inteligencia de Negocios",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "Consejos de la tienda",
     "notif_kind_shop_tips_desc": "Ideas de la semana de tu tienda, de vez en cuando.",
     "notif_kind_app_changes": "Cambios en los minisistemas que uso",
-    "notif_kind_app_changes_desc": "Cuando se quita un campo o una tabla con la que trabajo, o pasa a ser obligatorio."
+    "notif_kind_app_changes_desc": "Cuando se quita un campo o una tabla con la que trabajo, o pasa a ser obligatorio.",
+    "passkeys_title": "Llaves de acceso",
+    "passkeys_desc": "Inicia sesión con tu huella, tu rostro o el PIN del dispositivo en lugar de una contraseña.",
+    "passkeys_unsupported": "Este navegador no admite llaves de acceso.",
+    "passkeys_add": "Añadir llave de acceso",
+    "passkeys_added": "Llave de acceso añadida",
+    "passkeys_removed": "Llave de acceso eliminada",
+    "passkeys_failed": "No funcionó. Inténtalo de nuevo.",
+    "passkeys_synced": "Sincronizada",
+    "passkeys_last_used": "Último uso: {date}",
+    "passkeys_never_used": "Aún sin usar",
+    "passkeys_rename": "Cambiar nombre",
+    "passkeys_remove": "Quitar",
+    "passkeys_remove_title": "¿Quitar esta llave de acceso?",
+    "passkeys_remove_desc": "Ya no podrás iniciar sesión con ella. Puedes volver a añadirla más tarde.",
+    "passkeys_name": "Nombre de la llave de acceso",
+    "passkeys_save": "Guardar"
   },
   "settings_appearance": {
     "updated_ok": "¡Configuración de apariencia actualizada!",
@@ -24689,5 +24707,16 @@
     "limit": "hasta {count} filas",
     "separator": ", ",
     "end": "."
+  },
+  "desktopSignIn": {
+    "lead": "Inicia sesión para continuar en la app de Aicser.",
+    "title": "Continuar a la app de Aicser",
+    "signed_in_as": "Sesión iniciada como {email}",
+    "continue": "Continuar en la app",
+    "another_account": "Usar otra cuenta",
+    "done_title": "Has iniciado sesión",
+    "done_lead": "Puedes cerrar esta pestaña y volver a la app.",
+    "failed": "No funcionó. Vuelve a iniciar sesión desde la app.",
+    "bad_request": "Este inicio de sesión no vino de la app de Aicser. Vuelve a empezar desde la app."
   }
 }

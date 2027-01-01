@@ -88,6 +88,9 @@ def decode_access_token(token: str) -> dict:
     # are ever configured to the same value.
     if payload.get("type") == "embed":
         raise NotASessionToken("Embed tokens can't sign in")
+    # Anything else that isn't a sign-in (a desktop handoff code is signed with its own key, but never trust that alone).
+    if payload.get("kind") or payload.get("type") not in (None, "delegated"):
+        raise NotASessionToken("Not a sign-in token")
     # A delegated agent token is scoped to one run (delegated.py), never a session — except
     # for the in-process route invoker presenting that very token in this request context.
     if payload.get("type") == "delegated":

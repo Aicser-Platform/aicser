@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';
@@ -28,6 +28,8 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
 import { plainError } from '@/lib/ui/plainError';
+import { HumanCheck } from '@/lib/auth/humanCheck';
+import { passkeyCancelled, passkeysSupported, signInWithPasskey } from '@/lib/auth/passkeys';
 
 const IS_EE = process.env.NEXT_PUBLIC_EDITION === 'enterprise';
 const AUTH_PROVIDER = (process.env.NEXT_PUBLIC_AUTH_PROVIDER ?? '').trim().toLowerCase();
@@ -192,6 +194,10 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   const [ssoLoading, setSsoLoading] = useState(false);
   const [oauthLoadingProvider, setOauthLoadingProvider] = useState<SupabaseOAuthProvider | null>(null);
   const [signupMessage, setSignupMessage] = useState<string | null>(null);
+  const [canPasskey, setCanPasskey] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  useEffect(() => setCanPasskey(passkeysSupported() && !IS_KEYCLOAK_SSO && !IS_ENTRA_SSO), []);
   const {
     login,
     signup,
@@ -309,6 +315,27 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
       return;
     }
     useAuth.getState().init();
+  };
+
+  const onPasskey = async () => {
+    clearLoginError();
+    setPasskeyError(null);
+    setPasskeyBusy(true);
+    try {
+      const result = await signInWithPasskey();
+      const { clearIntentionalLogout } = await import('@/auth/logoutBarrier');
+      clearIntentionalLogout();
+      if (result.supabase) {
+        const mod = await import('@/ee-lazy/completeSupabasePasskey');
+        await mod.completeSupabasePasskey(result.supabase.token_hash);
+      }
+      finishSignIn();
+    } catch (e) {
+      if (e instanceof TwoFactorRequiredError) setTwoFactorToken(e.loginToken);
+      else if (!passkeyCancelled(e)) setPasskeyError(plainError(e, t('passkey_failed')));
+    } finally {
+      setPasskeyBusy(false);
+    }
   };
 
   const focusField = (id: string) => {
@@ -606,6 +633,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           </Field>
         ) : null}
 
+        <HumanCheck />
         <div className="login-submit-item">
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
             {loading ? <Spinner /> : null}
@@ -613,6 +641,23 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           </Button>
         </div>
       </form>
+
+      {canPasskey && !isSignUp ? (
+        <div className="login-submit-item">
+          <Button
+            type="button"
+            className="w-full"
+            size="lg"
+            variant="outline"
+            disabled={passkeyBusy}
+            onClick={() => void onPasskey()}
+          >
+            {passkeyBusy ? <Spinner /> : <KeyRound />}
+            {t('passkey_sign_in')}
+          </Button>
+          {passkeyError ? <FieldError>{passkeyError}</FieldError> : null}
+        </div>
+      ) : null}
 
       {IS_EE ? (
         <>
@@ -749,6 +794,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
             />
             {forgotEmailError ? <FieldError>{forgotEmailError}</FieldError> : null}
           </Field>
+          <HumanCheck />
           <Button type="submit" className="w-full" disabled={forgotLoading}>
             {forgotLoading ? <Spinner /> : null}
             {t('send_instructions')}

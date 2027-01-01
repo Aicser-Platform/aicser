@@ -186,6 +186,9 @@ export const supabase = null;
 export async function completeSupabaseRedirectSession(): Promise<boolean> {
   return false;
 }
+export async function completeSupabasePasskey(_tokenHash: string): Promise<boolean> {
+  return false;
+}
 export type SupabaseOAuthProvider = 'google' | 'github' | 'azure';
 export async function loginWithSupabaseOAuth(_provider: SupabaseOAuthProvider, _nextPath?: string): Promise<void> {}
 export async function getEeApiAuthToken(): Promise<string | null> {

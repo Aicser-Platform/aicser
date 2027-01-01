@@ -20,7 +20,10 @@ async function handle(
     upstreamPath === 'login' ||
     upstreamPath === 'register' ||
     upstreamPath === 'forgot-password' ||
-    upstreamPath === 'reset-password';
+    upstreamPath === 'reset-password' ||
+    // Single-use challenges and codes: a retry after the server answered would only fail.
+    upstreamPath.startsWith('passkeys/') ||
+    upstreamPath.startsWith('desktop-handoff');
 
   const headers = new Headers();
   headers.set('content-type', request.headers.get('content-type') ?? 'application/json');

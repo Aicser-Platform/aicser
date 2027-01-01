@@ -598,7 +598,9 @@
     "username_hint": "3–30 Zeichen: Buchstaben, Zahlen und Unterstriche.",
     "username_rules": "3–30 Buchstaben, Zahlen oder Unterstriche verwenden.",
     "email_taken": "Diese E-Mail hat bereits ein Konto. Bitte anmelden.",
-    "signed_out_trial_over": "Ihr Test-Arbeitsbereich ist beendet. Melden Sie sich an oder erstellen Sie ein kostenloses Konto."
+    "signed_out_trial_over": "Ihr Test-Arbeitsbereich ist beendet. Melden Sie sich an oder erstellen Sie ein kostenloses Konto.",
+    "passkey_sign_in": "Mit einem Passkey anmelden",
+    "passkey_failed": "Das hat nicht geklappt. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an."
   },
   "bi_dashboard": {
     "title": "Business Intelligence Dashboard",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "Shop-Tipps",
     "notif_kind_shop_tips_desc": "Ab und zu Ideen aus der Woche Ihres Shops.",
     "notif_kind_app_changes": "Änderungen an Mini-Systemen, die ich nutze",
-    "notif_kind_app_changes_desc": "Wenn ein Feld oder eine Tabelle, mit der ich arbeite, entfernt wird oder Pflicht wird."
+    "notif_kind_app_changes_desc": "Wenn ein Feld oder eine Tabelle, mit der ich arbeite, entfernt wird oder Pflicht wird.",
+    "passkeys_title": "Passkeys",
+    "passkeys_desc": "Melden Sie sich mit Fingerabdruck, Gesicht oder Geräte-PIN statt mit einem Passwort an.",
+    "passkeys_unsupported": "Dieser Browser unterstützt keine Passkeys.",
+    "passkeys_add": "Passkey hinzufügen",
+    "passkeys_added": "Passkey hinzugefügt",
+    "passkeys_removed": "Passkey entfernt",
+    "passkeys_failed": "Das hat nicht geklappt. Bitte erneut versuchen.",
+    "passkeys_synced": "Synchronisiert",
+    "passkeys_last_used": "Zuletzt verwendet am {date}",
+    "passkeys_never_used": "Noch nicht verwendet",
+    "passkeys_rename": "Umbenennen",
+    "passkeys_remove": "Entfernen",
+    "passkeys_remove_title": "Diesen Passkey entfernen?",
+    "passkeys_remove_desc": "Sie können sich damit nicht mehr anmelden. Sie können ihn später wieder hinzufügen.",
+    "passkeys_name": "Name des Passkeys",
+    "passkeys_save": "Speichern"
   },
   "settings_appearance": {
     "updated_ok": "Erscheinungsbild-Einstellungen erfolgreich aktualisiert!",
@@ -24689,5 +24707,16 @@
     "limit": "höchstens {count} Zeilen",
     "separator": ", ",
     "end": "."
+  },
+  "desktopSignIn": {
+    "lead": "Melden Sie sich an, um in der Aicser-App fortzufahren.",
+    "title": "Weiter zur Aicser-App",
+    "signed_in_as": "Angemeldet als {email}",
+    "continue": "In der App fortfahren",
+    "another_account": "Anderes Konto verwenden",
+    "done_title": "Sie sind angemeldet",
+    "done_lead": "Sie können diesen Tab schließen und zur App zurückkehren.",
+    "failed": "Das hat nicht geklappt. Starten Sie die Anmeldung erneut in der App.",
+    "bad_request": "Diese Anmeldung kam nicht aus der Aicser-App. Starten Sie sie erneut in der App."
   }
 }

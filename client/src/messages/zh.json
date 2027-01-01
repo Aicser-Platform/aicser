@@ -598,7 +598,9 @@
     "username_hint": "3–30 个字符：字母、数字和下划线。",
     "username_rules": "请使用 3–30 个字母、数字或下划线。",
     "email_taken": "该邮箱已有账户。请直接登录。",
-    "signed_out_trial_over": "您的试用工作区已结束。请登录，或创建免费账户开始使用。"
+    "signed_out_trial_over": "您的试用工作区已结束。请登录，或创建免费账户开始使用。",
+    "passkey_sign_in": "使用通行密钥登录",
+    "passkey_failed": "未能成功。请重试，或使用密码登录。"
   },
   "bi_dashboard": {
     "title": "商业智能仪表板",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "店铺建议",
     "notif_kind_shop_tips_desc": "偶尔来自你店铺一周的想法。",
     "notif_kind_app_changes": "我使用的小系统的变更",
-    "notif_kind_app_changes_desc": "当我使用的字段或表被删除或变为必填时。"
+    "notif_kind_app_changes_desc": "当我使用的字段或表被删除或变为必填时。",
+    "passkeys_title": "通行密钥",
+    "passkeys_desc": "使用指纹、面容或设备 PIN 登录，无需密码。",
+    "passkeys_unsupported": "此浏览器不支持通行密钥。",
+    "passkeys_add": "添加通行密钥",
+    "passkeys_added": "已添加通行密钥",
+    "passkeys_removed": "已移除通行密钥",
+    "passkeys_failed": "未能成功，请重试。",
+    "passkeys_synced": "已同步",
+    "passkeys_last_used": "上次使用：{date}",
+    "passkeys_never_used": "尚未使用",
+    "passkeys_rename": "重命名",
+    "passkeys_remove": "移除",
+    "passkeys_remove_title": "移除此通行密钥？",
+    "passkeys_remove_desc": "之后将无法用它登录。你可以稍后重新添加。",
+    "passkeys_name": "通行密钥名称",
+    "passkeys_save": "保存"
   },
   "settings_appearance": {
     "updated_ok": "外观设置更新成功！",
@@ -24689,5 +24707,16 @@
     "limit": "最多{count}行",
     "separator": "，",
     "end": "。"
+  },
+  "desktopSignIn": {
+    "lead": "登录以继续使用 Aicser 应用。",
+    "title": "继续前往 Aicser 应用",
+    "signed_in_as": "已登录为 {email}",
+    "continue": "在应用中继续",
+    "another_account": "使用其他账号",
+    "done_title": "你已登录",
+    "done_lead": "你可以关闭此标签页并返回应用。",
+    "failed": "未能成功。请从应用中重新开始登录。",
+    "bad_request": "此登录并非来自 Aicser 应用。请从应用中重新开始。"
   }
 }

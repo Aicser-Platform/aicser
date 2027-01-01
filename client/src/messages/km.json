@@ -598,7 +598,9 @@
     "username_hint": "3–30 តួអក្សរ៖ អក្សរ លេខ និងសញ្ញាគូសក្រោម។",
     "username_rules": "ប្រើអក្សរ លេខ ឬសញ្ញាគូសក្រោម 3–30 តួ។",
     "email_taken": "អ៊ីមែលនេះមានគណនីរួចហើយ។ សូមចូល។",
-    "signed_out_trial_over": "កន្លែងសាកល្បងរបស់អ្នកបានចប់។ ចូលគណនី ឬបង្កើតគណនីឥតគិតថ្លៃដើម្បីចាប់ផ្តើមផ្ទាល់ខ្លួន។"
+    "signed_out_trial_over": "កន្លែងសាកល្បងរបស់អ្នកបានចប់។ ចូលគណនី ឬបង្កើតគណនីឥតគិតថ្លៃដើម្បីចាប់ផ្តើមផ្ទាល់ខ្លួន។",
+    "passkey_sign_in": "ចូលដោយប្រើ passkey",
+    "passkey_failed": "មិនបានសម្រេចទេ។ សូមព្យាយាមម្តងទៀត ឬចូលដោយប្រើពាក្យសម្ងាត់របស់អ្នក។"
   },
   "bi_dashboard": {
     "title": "ផ្ទាំងគ្រប់គ្រងបញ្ញាអាជីវកម្ម (BI)",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "គន្លឹះហាង",
     "notif_kind_shop_tips_desc": "គំនិតពីសប្តាហ៍របស់ហាងអ្នក ម្តងម្កាល។",
     "notif_kind_app_changes": "ការផ្លាស់ប្ដូរលើប្រព័ន្ធតូចៗដែលខ្ញុំប្រើ",
-    "notif_kind_app_changes_desc": "នៅពេលវាល ឬតារាងដែលខ្ញុំប្រើត្រូវបានលុប ឬក្លាយជាចាំបាច់។"
+    "notif_kind_app_changes_desc": "នៅពេលវាល ឬតារាងដែលខ្ញុំប្រើត្រូវបានលុប ឬក្លាយជាចាំបាច់។",
+    "passkeys_title": "Passkey",
+    "passkeys_desc": "ចូលដោយប្រើស្នាមម្រាមដៃ មុខ ឬ PIN ឧបករណ៍ ជំនួសពាក្យសម្ងាត់។",
+    "passkeys_unsupported": "កម្មវិធីរុករកនេះមិនអាចប្រើ passkey បានទេ។",
+    "passkeys_add": "បន្ថែម passkey",
+    "passkeys_added": "បានបន្ថែម passkey",
+    "passkeys_removed": "បានដក passkey ចេញ",
+    "passkeys_failed": "មិនបានសម្រេចទេ។ សូមព្យាយាមម្តងទៀត។",
+    "passkeys_synced": "បានធ្វើសមកាលកម្ម",
+    "passkeys_last_used": "ប្រើចុងក្រោយ {date}",
+    "passkeys_never_used": "មិនទាន់ប្រើនៅឡើយ",
+    "passkeys_rename": "ប្តូរឈ្មោះ",
+    "passkeys_remove": "ដកចេញ",
+    "passkeys_remove_title": "ដក passkey នេះចេញ?",
+    "passkeys_remove_desc": "អ្នកនឹងមិនអាចចូលដោយប្រើវាទៀតទេ។ អ្នកអាចបន្ថែមវាម្តងទៀតពេលក្រោយ។",
+    "passkeys_name": "ឈ្មោះ passkey",
+    "passkeys_save": "រក្សាទុក"
   },
   "settings_appearance": {
     "updated_ok": "បានធ្វើបច្ចុប្បន្នភាពការកំណត់រូបរាងដោយជោគជ័យ!",
@@ -24690,5 +24708,16 @@
     "limit": "រហូតដល់ {count} ជួរ",
     "separator": ", ",
     "end": "។"
+  },
+  "desktopSignIn": {
+    "lead": "ចូលដើម្បីបន្តទៅកម្មវិធី Aicser។",
+    "title": "បន្តទៅកម្មវិធី Aicser",
+    "signed_in_as": "បានចូលជា {email}",
+    "continue": "បន្តនៅក្នុងកម្មវិធី",
+    "another_account": "ប្រើគណនីផ្សេង",
+    "done_title": "អ្នកបានចូលហើយ",
+    "done_lead": "អ្នកអាចបិទផ្ទាំងនេះ ហើយត្រឡប់ទៅកម្មវិធីវិញ។",
+    "failed": "មិនបានសម្រេចទេ។ សូមចាប់ផ្តើមចូលពីកម្មវិធីម្តងទៀត។",
+    "bad_request": "ការចូលនេះមិនមែនមកពីកម្មវិធី Aicser ទេ។ សូមចាប់ផ្តើមពីកម្មវិធីម្តងទៀត។"
   }
 }

@@ -3,6 +3,7 @@ import type { AuthActions, SignupResult } from '@/auth/types';
 import { setCeBearerToken, clearCeBearerToken } from '@/auth/ce/bearerToken';
 import { parseAuthResponseError } from '@/auth/parseAuthResponseError';
 import { clearLocalStorageOnLogout } from '@/utils/resetWorkspaceScope';
+import { takeHumanToken } from '@/lib/auth/humanCheck';
 
 type AuthJson = {
   two_factor_required?: boolean;
@@ -28,7 +29,7 @@ export const ceAuthActions: AuthActions = {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, captcha_token: takeHumanToken() }),
       credentials: 'include',
     });
     const data = await readAuthJson(res);
@@ -43,7 +44,7 @@ export const ceAuthActions: AuthActions = {
     const res = await fetch('/api/auth/register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, username, password }),
+      body: JSON.stringify({ email, username, password, captcha_token: takeHumanToken() }),
       credentials: 'include',
     });
     const data = await readAuthJson(res);
@@ -67,7 +68,7 @@ export const ceAuthActions: AuthActions = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email }),
+      body: JSON.stringify({ email, captcha_token: takeHumanToken() }),
     });
     const data = await readAuthJson(res);
     if (!res.ok) {

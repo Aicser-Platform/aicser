@@ -7,6 +7,8 @@ import { getBackendUrlForProxy } from '@/utils/backendUrl';
 const PUBLIC_PATHS = [
   '/login',
   '/try',
+  // The desktop app's sign-in through the browser: the page asks to sign in first when needed.
+  '/desktop-sign-in',
   '/logout',
   '/reset-password',
   '/api/auth/',

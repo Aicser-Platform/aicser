@@ -598,7 +598,9 @@
     "username_hint": "3–30 karakter: huruf, angka, dan garis bawah.",
     "username_rules": "Gunakan 3–30 huruf, angka, atau garis bawah.",
     "email_taken": "Email itu sudah punya akun. Silakan masuk.",
-    "signed_out_trial_over": "Ruang kerja uji coba Anda berakhir. Masuk, atau buat akun gratis."
+    "signed_out_trial_over": "Ruang kerja uji coba Anda berakhir. Masuk, atau buat akun gratis.",
+    "passkey_sign_in": "Masuk dengan kunci sandi",
+    "passkey_failed": "Tidak berhasil. Coba lagi, atau masuk dengan kata sandi Anda."
   },
   "bi_dashboard": {
     "title": "Dasbor Intelijen Bisnis",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "Tips toko",
     "notif_kind_shop_tips_desc": "Ide dari minggu toko Anda, sesekali.",
     "notif_kind_app_changes": "Perubahan pada sistem mini yang saya pakai",
-    "notif_kind_app_changes_desc": "Saat kolom atau tabel yang saya pakai dihapus atau menjadi wajib."
+    "notif_kind_app_changes_desc": "Saat kolom atau tabel yang saya pakai dihapus atau menjadi wajib.",
+    "passkeys_title": "Kunci sandi",
+    "passkeys_desc": "Masuk dengan sidik jari, wajah, atau PIN perangkat, bukan kata sandi.",
+    "passkeys_unsupported": "Browser ini tidak mendukung kunci sandi.",
+    "passkeys_add": "Tambah kunci sandi",
+    "passkeys_added": "Kunci sandi ditambahkan",
+    "passkeys_removed": "Kunci sandi dihapus",
+    "passkeys_failed": "Tidak berhasil. Coba lagi.",
+    "passkeys_synced": "Tersinkron",
+    "passkeys_last_used": "Terakhir dipakai {date}",
+    "passkeys_never_used": "Belum dipakai",
+    "passkeys_rename": "Ganti nama",
+    "passkeys_remove": "Hapus",
+    "passkeys_remove_title": "Hapus kunci sandi ini?",
+    "passkeys_remove_desc": "Anda tidak bisa lagi masuk dengannya. Anda bisa menambahkannya lagi nanti.",
+    "passkeys_name": "Nama kunci sandi",
+    "passkeys_save": "Simpan"
   },
   "settings_appearance": {
     "updated_ok": "Pengaturan tampilan berhasil diperbarui!",
@@ -24689,5 +24707,16 @@
     "limit": "paling banyak {count} baris",
     "separator": ", ",
     "end": "."
+  },
+  "desktopSignIn": {
+    "lead": "Masuk untuk melanjutkan ke aplikasi Aicser.",
+    "title": "Lanjut ke aplikasi Aicser",
+    "signed_in_as": "Masuk sebagai {email}",
+    "continue": "Lanjutkan di aplikasi",
+    "another_account": "Gunakan akun lain",
+    "done_title": "Anda sudah masuk",
+    "done_lead": "Anda bisa menutup tab ini dan kembali ke aplikasi.",
+    "failed": "Tidak berhasil. Mulai masuk lagi dari aplikasi.",
+    "bad_request": "Permintaan masuk ini bukan dari aplikasi Aicser. Mulai lagi dari aplikasi."
   }
 }

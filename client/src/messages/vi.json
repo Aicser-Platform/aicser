@@ -598,7 +598,9 @@
     "username_hint": "3–30 ký tự: chữ, số và gạch dưới.",
     "username_rules": "Dùng 3–30 chữ cái, số hoặc gạch dưới.",
     "email_taken": "Email này đã có tài khoản. Hãy đăng nhập.",
-    "signed_out_trial_over": "Không gian dùng thử đã kết thúc. Đăng nhập hoặc tạo tài khoản miễn phí."
+    "signed_out_trial_over": "Không gian dùng thử đã kết thúc. Đăng nhập hoặc tạo tài khoản miễn phí.",
+    "passkey_sign_in": "Đăng nhập bằng khóa truy cập",
+    "passkey_failed": "Không thành công. Hãy thử lại hoặc đăng nhập bằng mật khẩu."
   },
   "bi_dashboard": {
     "title": "Bảng điều khiển Trí tuệ doanh nghiệp",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "Mẹo cửa hàng",
     "notif_kind_shop_tips_desc": "Thỉnh thoảng, ý tưởng từ tuần của cửa hàng bạn.",
     "notif_kind_app_changes": "Thay đổi ở các hệ thống nhỏ tôi dùng",
-    "notif_kind_app_changes_desc": "Khi một trường hoặc bảng tôi dùng bị xoá hoặc trở thành bắt buộc."
+    "notif_kind_app_changes_desc": "Khi một trường hoặc bảng tôi dùng bị xoá hoặc trở thành bắt buộc.",
+    "passkeys_title": "Khóa truy cập",
+    "passkeys_desc": "Đăng nhập bằng vân tay, khuôn mặt hoặc mã PIN thiết bị thay cho mật khẩu.",
+    "passkeys_unsupported": "Trình duyệt này không dùng được khóa truy cập.",
+    "passkeys_add": "Thêm khóa truy cập",
+    "passkeys_added": "Đã thêm khóa truy cập",
+    "passkeys_removed": "Đã xóa khóa truy cập",
+    "passkeys_failed": "Không thành công. Hãy thử lại.",
+    "passkeys_synced": "Đã đồng bộ",
+    "passkeys_last_used": "Dùng lần cuối {date}",
+    "passkeys_never_used": "Chưa dùng",
+    "passkeys_rename": "Đổi tên",
+    "passkeys_remove": "Xóa",
+    "passkeys_remove_title": "Xóa khóa truy cập này?",
+    "passkeys_remove_desc": "Bạn sẽ không thể đăng nhập bằng khóa này nữa. Bạn có thể thêm lại sau.",
+    "passkeys_name": "Tên khóa truy cập",
+    "passkeys_save": "Lưu"
   },
   "settings_appearance": {
     "updated_ok": "Cập nhật cài đặt giao diện thành công!",
@@ -24689,5 +24707,16 @@
     "limit": "tối đa {count} dòng",
     "separator": ", ",
     "end": "."
+  },
+  "desktopSignIn": {
+    "lead": "Đăng nhập để tiếp tục vào ứng dụng Aicser.",
+    "title": "Tiếp tục vào ứng dụng Aicser",
+    "signed_in_as": "Đã đăng nhập với {email}",
+    "continue": "Tiếp tục trong ứng dụng",
+    "another_account": "Dùng tài khoản khác",
+    "done_title": "Bạn đã đăng nhập",
+    "done_lead": "Bạn có thể đóng thẻ này và quay lại ứng dụng.",
+    "failed": "Không thành công. Hãy bắt đầu đăng nhập lại từ ứng dụng.",
+    "bad_request": "Lượt đăng nhập này không đến từ ứng dụng Aicser. Hãy bắt đầu lại từ ứng dụng."
   }
 }

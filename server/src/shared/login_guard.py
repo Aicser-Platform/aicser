@@ -81,6 +81,19 @@ async def _count(key: str, limit: int) -> bool:
     return False
 
 
+async def recent(email: str, address: Optional[str] = None) -> int:
+    """Wrong passwords for this email (from this address) in the current window: whether to ask for the human check."""
+    key = _key(email, address) if address else _key(email)
+    r = _redis()
+    if r is not None:
+        try:
+            return int(await r.get(key) or 0)
+        except Exception:  # noqa: BLE001
+            pass
+    count, start, _ = _local.get(key, (0, time.time(), 0.0))
+    return count if time.time() - start <= WINDOW_S else 0
+
+
 async def clear(email: str, address: Optional[str] = None) -> None:
     """A successful sign-in starts the count again."""
     for key in {_key(email), _key(email, address)}:

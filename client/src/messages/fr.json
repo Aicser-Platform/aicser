@@ -598,7 +598,9 @@
     "username_hint": "3 à 30 caractères : lettres, chiffres et tirets bas.",
     "username_rules": "Utilisez 3 à 30 lettres, chiffres ou tirets bas.",
     "email_taken": "Cet e-mail a déjà un compte. Connectez-vous plutôt.",
-    "signed_out_trial_over": "Votre espace d'essai est terminé. Connectez-vous ou créez un compte gratuit."
+    "signed_out_trial_over": "Votre espace d'essai est terminé. Connectez-vous ou créez un compte gratuit.",
+    "passkey_sign_in": "Se connecter avec une clé d'accès",
+    "passkey_failed": "Cela n'a pas fonctionné. Réessayez ou connectez-vous avec votre mot de passe."
   },
   "bi_dashboard": {
     "title": "Tableau de bord de Business Intelligence",
@@ -11283,7 +11285,23 @@
     "notif_kind_shop_tips": "Conseils boutique",
     "notif_kind_shop_tips_desc": "Des idées tirées de la semaine de votre boutique, de temps en temps.",
     "notif_kind_app_changes": "Modifications des mini-systèmes que j'utilise",
-    "notif_kind_app_changes_desc": "Quand un champ ou une table que j'utilise est supprimé ou devient obligatoire."
+    "notif_kind_app_changes_desc": "Quand un champ ou une table que j'utilise est supprimé ou devient obligatoire.",
+    "passkeys_title": "Clés d'accès",
+    "passkeys_desc": "Connectez-vous avec votre empreinte, votre visage ou le code de l'appareil au lieu d'un mot de passe.",
+    "passkeys_unsupported": "Ce navigateur ne prend pas en charge les clés d'accès.",
+    "passkeys_add": "Ajouter une clé d'accès",
+    "passkeys_added": "Clé d'accès ajoutée",
+    "passkeys_removed": "Clé d'accès supprimée",
+    "passkeys_failed": "Cela n'a pas fonctionné. Réessayez.",
+    "passkeys_synced": "Synchronisée",
+    "passkeys_last_used": "Dernière utilisation : {date}",
+    "passkeys_never_used": "Pas encore utilisée",
+    "passkeys_rename": "Renommer",
+    "passkeys_remove": "Supprimer",
+    "passkeys_remove_title": "Supprimer cette clé d'accès ?",
+    "passkeys_remove_desc": "Vous ne pourrez plus vous connecter avec. Vous pourrez l'ajouter de nouveau plus tard.",
+    "passkeys_name": "Nom de la clé d'accès",
+    "passkeys_save": "Enregistrer"
   },
   "settings_appearance": {
     "updated_ok": "Paramètres d'apparence mis à jour avec succès !",
@@ -24689,5 +24707,16 @@
     "limit": "jusqu'à {count} lignes",
     "separator": ", ",
     "end": "."
+  },
+  "desktopSignIn": {
+    "lead": "Connectez-vous pour continuer dans l'application Aicser.",
+    "title": "Continuer vers l'application Aicser",
+    "signed_in_as": "Connecté en tant que {email}",
+    "continue": "Continuer dans l'application",
+    "another_account": "Utiliser un autre compte",
+    "done_title": "Vous êtes connecté",
+    "done_lead": "Vous pouvez fermer cet onglet et revenir à l'application.",
+    "failed": "Cela n'a pas fonctionné. Recommencez la connexion depuis l'application.",
+    "bad_request": "Cette connexion ne vient pas de l'application Aicser. Recommencez depuis l'application."
   }
 }
