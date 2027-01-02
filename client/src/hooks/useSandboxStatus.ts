@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { fetchApi } from '@/utils/api';
+import { setInSandbox } from '@/lib/sandboxMode';
 
 export interface SandboxStatus {
   /** false: this account has no try-it workspace (the hook then returns undefined). */
@@ -30,7 +31,11 @@ const isEnterprise = ['enterprise', 'ee'].includes((process.env.NEXT_PUBLIC_EDIT
 export function useSandboxStatus(): SandboxStatus | undefined {
   const { data } = useQuery({
     queryKey: SANDBOX_STATUS_KEY,
-    queryFn: () => fetchApi<SandboxStatus>('/api/sandbox/status'),
+    queryFn: async () => {
+      const status = await fetchApi<SandboxStatus>('/api/sandbox/status');
+      setInSandbox(status.sandbox !== false && status.active);
+      return status;
+    },
     enabled: isEnterprise,
     retry: false,
     networkMode: 'always', // still asked once the trial is over, when everything else has stopped

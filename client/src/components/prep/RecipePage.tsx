@@ -35,9 +35,10 @@ import { Tag } from './controls';
 import { RecipeStatus } from './PreparePage';
 import { RecipeActions } from './RecipeActions';
 import { RecipeEditor } from './RecipeEditor';
+import { plainError } from '@/lib/ui/plainError';
 
 const AUTOSAVE_MS = 700;
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 function Title({ recipe, onRename }: { recipe: Recipe; onRename: (name: string) => void }) {
   const [editing, setEditing] = useState(false);
@@ -216,7 +217,7 @@ export function RecipePage({ recipeId }: { recipeId: string }) {
   if (recipe.isLoading || !recipe.data || steps === null) {
     return recipe.error ? (
       <p role="alert" className="text-sm text-destructive">
-        {recipe.error.message}
+        {plainError(recipe.error)}
       </p>
     ) : (
       <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">

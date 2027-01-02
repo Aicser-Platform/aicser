@@ -1,5 +1,6 @@
 import { PushToggle } from '@/components/notifications/PushToggle';
 import { ChatAppsReach } from '@/components/notifications/ChatAppsReach';
+import { QuietHours } from '@/components/notifications/QuietHours';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AicserUi } from '@/components/aicser-ui/scope';
@@ -11,6 +12,7 @@ import { useSettingsStore } from '@/stores/useSettingsStore';
 import { NotificationForm } from './forms/NotificationForm';
 import type { TabComponentProps } from '../page';
 import type { NotificationFormValues } from '../types';
+import { plainError } from '@/lib/ui/plainError';
 
 export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) => {
   const t = useTranslations('settings');
@@ -56,7 +58,7 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
       window.dispatchEvent(new CustomEvent('aicser-notifications-change', { detail: current.push_notifications }));
       notify.success(t('notifications_update_success'));
     } catch (error: unknown) {
-      notify.error(error instanceof Error ? error.message : t('notifications_update_failed'));
+      notify.error(plainError(error, t('notifications_update_failed')));
     }
   };
 
@@ -76,6 +78,7 @@ export const NotificationsTab: React.FC<TabComponentProps> = ({ onSetAction }) =
             <ChatAppsReach />
           </CardContent>
         </Card>
+        <QuietHours />
         <p className="m-0 text-xs text-muted-foreground">{t('notifications_security_pointer')}</p>
       </div>
     </AicserUi>

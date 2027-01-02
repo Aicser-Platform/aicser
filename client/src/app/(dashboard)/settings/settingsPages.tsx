@@ -14,8 +14,7 @@ import {
   Puzzle,
   ShieldCheck,
   Users,
-  User,
-} from 'lucide-react';
+  User, Globe, CalendarDays } from 'lucide-react';
 
 /** In a trial workspace (Try Aicser): what a visitor can use. Running an organization (team, audit, billing,
  * integrations, governance) comes once they keep the workspace. */
@@ -37,6 +36,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     pages: [
       { id: 'profile', label: 'Profile', description: 'Name, avatar, language, timezone and formats', icon: <User />, keys: ['profile', 'general'] },
       { id: 'notifications', label: 'Notifications', description: 'What reaches you, and where. Security and billing messages may still be sent when required.', keys: ['notifications'] },
+      { id: 'calendar', label: 'Mail and calendar', description: 'Your own mailbox and calendar, busy times and booking link', icon: <CalendarDays />, keys: ['calendar'] },
       { id: 'security', label: 'Security', keys: ['security'] },
       { id: 'ai-memory', label: 'AI memory', keys: ['ai-memory'] },
       { id: 'personal-license', label: 'Aicser Personal', keys: ['personal-license'] },
@@ -55,6 +55,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     pages: [
       { id: 'organization', label: 'Organization', description: 'Name, branding, menu and license', icon: <Building2 />, keys: ['organization', 'branding', 'menu', 'license'] },
       { id: 'team', label: 'Team', description: 'Members, roles, ownership, sign-in rules and directory sync', icon: <Users />, keys: ['team', 'roles', 'sign-in', 'private-projects', 'identity'] },
+      { id: 'domains', label: 'Domains', description: 'Your own addresses for shops, pages and forms, and mail as your domain', icon: <Globe />, keys: ['domains'] },
       { id: 'adoption', label: 'Adoption', keys: ['adoption'] },
       { id: 'lakehouse', label: 'Lakehouse', keys: ['lakehouse'] },
     ],
@@ -64,7 +65,7 @@ export const SETTINGS_SECTIONS: { id: string; label: string; pages: SettingsPage
     label: 'AI',
     pages: [
       { id: 'ai-rules', label: 'AI setup', description: 'Providers and models, and how AI answers', icon: <Bot />, keys: ['ai-providers', 'answer-style', 'ai-decision-layer'] },
-      { id: 'agents', label: 'Agents and devices', keys: ['agent-rules'] },
+      { id: 'agents', label: 'Assistants and devices', keys: ['agent-rules'] },
       { id: 'ai-oversight', label: 'AI quality', keys: ['ai-quality'] },
     ],
   },

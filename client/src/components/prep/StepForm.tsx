@@ -37,6 +37,7 @@ import { fetchApi } from '@/utils/api';
 import { ConditionBuilder } from './ConditionBuilder';
 import { Chip, ColumnMulti, ColumnSelect, FormRow, Segmented, Tag } from './controls';
 import { FormulaEditor } from './FormulaEditor';
+import { plainError } from '@/lib/ui/plainError';
 
 const AGGS = ['sum', 'count', 'avg', 'min', 'max'] as const;
 
@@ -207,7 +208,7 @@ export function StepForm({
           setDraftErrorState(res.step_errors[0]?.message ?? null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setDraftErrorState(err instanceof Error ? err.message : String(err));
+          if (!cancelled) setDraftErrorState(plainError(err));
         });
     }, 400);
     return () => {

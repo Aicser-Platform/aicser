@@ -33,32 +33,29 @@ def test_pro_is_one_member_with_ai_on_or_off():
     assert seat_mix_amount("pro", "yearly", 1, 0) == 180.0
 
 
-def test_team_is_one_price_for_up_to_five_members():
-    assert PLAN_CONFIGS["team"]["min_seats"] == 5
-    for ai, light in ((1, 0), (3, 0), (5, 0), (3, 2), (0, 5)):
-        assert seat_mix_amount("team", "monthly", ai, light) == 90.0
-        assert seat_mix_amount("team", "yearly", ai, light) == 900.0
-    assert billable_seats("team", 3, 0) == {"ai": 5, "platform": 0}
+def test_team_starts_at_three_members_each_with_or_without_ai():
+    assert PLAN_CONFIGS["team"]["min_seats"] == 3
+    assert not PLAN_CONFIGS["team"].get("included_ai_seats")
+    assert seat_mix_amount("team", "monthly", 3, 0) == 54.0
+    assert seat_mix_amount("team", "monthly", 0, 3) == 18.0
+    assert seat_mix_amount("team", "monthly", 1, 2) == 18 + 2 * 6
+    assert seat_mix_amount("team", "yearly", 3, 0) == 540.0
+    # Fewer than three: the places left are billed as Light.
+    assert seat_mix_amount("team", "monthly", 1, 0) == 18 + 2 * 6
+    assert billed_seats("team", 1, 0) == {"ai": 1, "platform": 2}
 
 
-def test_team_adds_members_past_five_as_ai_or_light():
-    assert seat_mix_amount("team", "monthly", 7, 0) == 90 + 2 * 18
-    assert seat_mix_amount("team", "monthly", 5, 3) == 90 + 3 * 6
-    assert seat_mix_amount("team", "monthly", 6, 4) == 90 + 18 + 4 * 6
-    # Light members fill the spare places first: 2 AI + 6 Light is five places and three more.
-    assert seat_mix_amount("team", "monthly", 2, 6) == 90 + 3 * 6
-    assert seat_mix_amount("team", "yearly", 5, 3) == 900 + 3 * 60
-
-
-def test_moving_a_member_inside_teams_five_costs_nothing():
-    assert seat_mix_amount("team", "monthly", 3, 2) == seat_mix_amount("team", "monthly", 4, 1)
+def test_team_bills_every_member_as_what_they_are():
+    assert seat_mix_amount("team", "monthly", 7, 0) == 7 * 18
+    assert seat_mix_amount("team", "monthly", 5, 3) == 5 * 18 + 3 * 6
+    assert seat_mix_amount("team", "yearly", 5, 3) == 5 * 180 + 3 * 60
 
 
 def test_bought_seats_are_paid_for_filled_or_not():
-    assert billed_seats("team", 2, 0, 2, 3) == {"ai": 7, "platform": 3}
-    assert seat_mix_amount("team", "monthly", 2, 0, 2, 3) == 90 + 2 * 18 + 3 * 6
-    assert seat_mix_amount("team", "yearly", 2, 0, 1, 0) == 900 + 180
-    assert seat_capacity("team", 2, 3) == 10
+    assert billed_seats("team", 2, 0, 4, 3) == {"ai": 4, "platform": 3}
+    assert seat_mix_amount("team", "monthly", 2, 0, 4, 3) == 4 * 18 + 3 * 6
+    assert seat_capacity("team", 4, 3) == 7
+    assert seat_capacity("team", 1, 0) == 3  # never below the minimum
     # Members past what was bought still count; nothing is free.
     assert billed_seats("team", 9, 0, 1, 0) == {"ai": 9, "platform": 0}
 
@@ -70,9 +67,9 @@ def test_only_team_buys_seats():
 
 def test_quote_says_what_the_total_covers():
     assert plan_quote("team", "yearly", 2, 0) == {
-        "amount": 900.0, "included_members": 5, "extra_ai": 0, "extra_light": 0}
+        "amount": 420.0, "included_members": 3, "min_members": 3, "ai": 2, "light": 1, "extra_ai": 2, "extra_light": 1}
     assert plan_quote("team", "monthly", 7, 1) == {
-        "amount": 132.0, "included_members": 5, "extra_ai": 2, "extra_light": 1}
+        "amount": 132.0, "included_members": 3, "min_members": 3, "ai": 7, "light": 1, "extra_ai": 7, "extra_light": 1}
     assert plan_quote("enterprise", "monthly", 5, 0) is None
 
 
@@ -107,7 +104,7 @@ def test_packs_are_used_oldest_first_and_expire():
 
 
 def test_credit_pack_offer():
-    assert CREDIT_PACK == {"credits": 1000, "price": 10.0, "valid_days": 365}
+    assert CREDIT_PACK == {"credits": 1000, "price": 15.0, "valid_days": 365}
 
 
 def test_overage_pools_quotas_across_paid_seats():
@@ -149,8 +146,8 @@ async def test_credit_pool_is_900_per_ai_member(monkeypatch):
         return {"ai": 0, "platform": 0}
 
     monkeypatch.setattr(seats, "seat_extras", bought)
-    # Team pays for five AI places, filled or not.
-    assert await U._seat_based_credit_limit("o", "team", {"ai_credits_limit": 900}) == 4500
+    # Team's credits come with its AI members (and AI seats bought), not with Light ones.
+    assert await U._seat_based_credit_limit("o", "team", {"ai_credits_limit": 900}) == 2700
     mix = {"ai": 7, "platform": 0}
     assert await U._seat_based_credit_limit("o", "team", {"ai_credits_limit": 900}) == 6300
     mix = {"ai": 0, "platform": 1}

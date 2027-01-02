@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicse
 import { notify } from '@/lib/ui/notify';
 import { HistoryList } from './HistoryList';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 type Revision = { id: string; at: string | null; changed: string[] };
 
@@ -34,7 +35,7 @@ export function AssetHistoryDrawer({ assetType, assetId, onClose, onRestored }: 
       await queryClient.invalidateQueries({ queryKey: key });
       onRestored?.();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('restore_failed'));
+      message.error(plainError(e, t('restore_failed')));
     }
   };
 

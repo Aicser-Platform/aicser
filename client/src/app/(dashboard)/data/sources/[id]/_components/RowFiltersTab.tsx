@@ -20,6 +20,7 @@ import { Empty } from '@/components/aicser-ui/empty';
 import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/aicser-ui/table';
 import AccessSentence from './AccessSentence';
+import { plainError } from '@/lib/ui/plainError';
 
 export const countGrantsUsingPolicy = (grants: DataSourceAccessGrant[], policyId: string): number =>
   grants.filter((grant) => grant.rls_policy_id === policyId).length;
@@ -102,7 +103,7 @@ export const RowFiltersTab: React.FC<{ dataSourceId: string; active: boolean }> 
                             message.success(t('data_source_rls_policy_deleted'));
                           } catch (error) {
                             message.error(
-                              error instanceof Error ? error.message : t('data_source_rls_policy_delete_failed')
+                              plainError(error, t('data_source_rls_policy_delete_failed'))
                             );
                           }
                         })();

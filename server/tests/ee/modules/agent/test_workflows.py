@@ -246,3 +246,19 @@ async def test_a_message_step_posts_to_the_organizations_telegram_groups(monkeyp
                           {"trigger": {"total": 7}, "steps": {}}, run)
     assert out.status == "succeeded" and out.output["posted"] == 1 and out.output["sent"] == 0
     assert posted == [("org-1", gid, "Daily\nTotal 7")]
+
+
+def test_traffic_counts_reached_steps_and_branch_exits():
+    from src.modules.agent import workflows as W
+
+    runs = [
+        {"start": {"status": "succeeded"}, "check": {"status": "succeeded", "handle": "yes"}, "tell": {"status": "succeeded"}},
+        {"start": {"status": "succeeded"}, "check": {"status": "succeeded", "handle": "no"}},
+        {"start": {"status": "succeeded"}, "check": {"status": "succeeded", "handle": "yes"}, "tell": {"status": "failed"}},
+        {"start": {"status": "succeeded"}, "check": {"status": "running"}},  # still going: not counted
+    ]
+    out = W.tally(runs)
+    assert out["runs"] == 4 and out["days"] == 30
+    assert out["steps"]["check"] == {"runs": 3, "failed": 0, "handles": {"yes": 2, "no": 1}}
+    assert out["steps"]["tell"] == {"runs": 2, "failed": 1, "handles": {}}
+    assert out["steps"]["start"]["runs"] == 4

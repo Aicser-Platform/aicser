@@ -3,14 +3,13 @@ export const dynamic = 'force-dynamic';
 
 import React from 'react';
 import { captureClientException } from '@/lib/observability/capture';
+import { recoverFrom } from '@/lib/ui/recover';
 import { UiText } from '@/lib/i18n/uiText';
 
 export default function AppError({ error }: { error: Error }) {
   React.useEffect(() => {
-    captureClientException(error, { surface: 'app-error' });
-    if (/loading (css )?chunk .+ failed/i.test(error?.message || '') && typeof window !== 'undefined') {
-      window.location.reload();
-    }
+    // A newer version was published (reload once) or the session ended (sign in again); anything else is reported.
+    if (recoverFrom(error) === 'show') captureClientException(error, { surface: 'app-error' });
   }, [error]);
 
   React.useEffect(() => {

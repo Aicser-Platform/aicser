@@ -35,6 +35,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
+import { startWork } from '@/lib/ui/backgroundWork';
 import AicserLogo from '@/components/ui/Logo';
 import { useThemeMode } from '@/components/Providers/ThemeModeContext';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -68,6 +69,7 @@ import { isEmbedChromeHidden } from '../../utils/isEmbedChromeHidden';
 import { navigateToStudio } from '../../utils/studioNavigation';
 import { AUTO_REFRESH_INTERVAL_OPTIONS } from '../../hooks/useDashboardRefresh';
 import { menuItemWithDescription } from '@/components/Feed/MenuItemWithDescription';
+import { plainError } from '@/lib/ui/plainError';
 
 export type DashboardViewerMeta = {
   id: string;
@@ -241,7 +243,7 @@ export function DashboardViewerShell({
           : format === 'print'
             ? 'export_preparing_print'
             : 'export_preparing_png';
-      const hide = message.loading(t(preparingKey), 0);
+      const work = startWork(t(preparingKey));
       setExportBusy(true);
       try {
         const common = {
@@ -254,20 +256,24 @@ export function DashboardViewerShell({
         };
         if (format === 'print') {
           await printDashboardOnly(common);
-          message.success(t('export_print_ok'));
+          work.done(t('export_print_ok'));
         } else {
           await exportDashboardCanvas(format, common);
-          message.success(format === 'pdf' ? t('export_pdf_ok') : t('export_png_ok'));
+          work.done(format === 'pdf' ? t('export_pdf_ok') : t('export_png_ok'));
         }
-      } catch (err) {
-        message.error(err instanceof Error ? err.message : t('export_failed'));
+      } catch {
+        work.fail(t('export_failed'), () => void handleExportRef.current(format));
       } finally {
-        hide();
         setExportBusy(false);
       }
     },
     [meta.title, meta.description, t, exportBranding, exportBusy]
   );
+  // Try again in the tray runs the latest export, not the one from the failed click.
+  const handleExportRef = useRef(handleExport);
+  useEffect(() => {
+    handleExportRef.current = handleExport;
+  }, [handleExport]);
 
   const embedCsvWidgets =
     variant === 'embed' && download === 'data'
@@ -469,7 +475,7 @@ export function DashboardViewerShell({
                         try {
                           exportCSV(w.chartData, w.title || 'chart-data', w);
                         } catch (err) {
-                          message.error(err instanceof Error ? err.message : t('export_failed'));
+                          message.error(plainError(err, t('export_failed')));
                         }
                       }}
                     >

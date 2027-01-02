@@ -44,7 +44,7 @@ import {
   User,
   Users,
   X,
-  Zap, Palette, Handshake } from 'lucide-react';
+  Zap, Palette, Handshake, CalendarDays } from 'lucide-react';
 import { MOVED_TABS, TRIAL_SETTINGS_KEYS, groupSettingsPages } from './settingsPages';
 import { AicserUi } from '@/components/aicser-ui/scope';
 import { Input } from '@/components/aicser-ui/input';
@@ -82,6 +82,14 @@ import { CommunityUsageTab } from './components/CommunityUsageTab';
 
 const OrganizationTab = nextDynamic(
   (() => import('@/ee-lazy/OrganizationSettingsTab').then((m) => ({ default: m.OrganizationSettingsTab }))) as any,
+  { ssr: false, loading: () => <SettingsTabLoading /> }
+) as React.ComponentType<TabComponentProps>;
+const CalendarTab = nextDynamic(
+  (() => import('@/ee-lazy/CalendarSettingsTab').then((m) => ({ default: m.CalendarSettingsTab }))) as any,
+  { ssr: false, loading: () => <SettingsTabLoading /> }
+) as React.ComponentType<TabComponentProps>;
+const DomainsTab = nextDynamic(
+  (() => import('@/ee-lazy/DomainsSettingsTab').then((m) => ({ default: m.DomainsSettingsTab }))) as any,
   { ssr: false, loading: () => <SettingsTabLoading /> }
 ) as React.ComponentType<TabComponentProps>;
 const BrandingTab = nextDynamic(
@@ -258,6 +266,15 @@ const NAV_GROUPS: NavGroup[] = [
         description: 'Email and the Activity bell',
       },
       {
+        // A member's own mailbox and Google or Microsoft calendar: busy times, bookings added to it, booking links.
+        key: 'calendar',
+        label: 'Mail and calendar',
+        icon: <CalendarDays />,
+        eeOnly: true,
+        component: CalendarTab,
+        description: 'Your own mailbox and calendar, busy times and booking link',
+      },
+      {
         key: 'security',
         label: 'Security',
         icon: <Lock />,
@@ -303,6 +320,15 @@ const NAV_GROUPS: NavGroup[] = [
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         component: OrganizationTab,
         description: 'Name, icon, country and company profile',
+      },
+      {
+        key: 'domains',
+        label: 'Domains',
+        icon: <Globe />,
+        eeOnly: true,
+        requiredPermission: ADMIN_SETTINGS_PERMISSION,
+        component: DomainsTab,
+        description: 'Your own addresses for shops, pages and forms, and mail as your domain',
       },
       {
         key: 'branding',
@@ -641,11 +667,11 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         key: 'agent-rules',
-        label: 'Agents and devices',
+        label: 'Assistants and devices',
         icon: <BadgeCheck />,
         eeOnly: true,
         component: AgentRulesTab,
-        description: 'Organization agents, desktop devices, run retention and audit export',
+        description: 'Organization assistants, desktop devices, run retention and audit export',
         requiredPermission: ADMIN_SETTINGS_PERMISSION,
         requiredFeature: 'agent',
       },

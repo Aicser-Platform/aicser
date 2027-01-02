@@ -17,6 +17,7 @@ import { notify } from '@/lib/ui/notify';
 import { useDataSources } from '@/hooks/useDataSources';
 import { fetchApi } from '@/utils/api';
 import { useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const ACCEPT = '.pbix,.pbit,.twb,.twbx';
 
@@ -61,7 +62,7 @@ export function ImportReportModal({ open, projectId, onClose }: { open: boolean;
       setInventory(res.reports);
       setSelected(res.reports.filter((r) => !r.error).map((r) => r.filename));
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('import_report_failed'));
+      message.error(plainError(e, t('import_report_failed')));
     }
   };
 
@@ -88,7 +89,7 @@ export function ImportReportModal({ open, projectId, onClose }: { open: boolean;
         firstTask = firstTask ?? res.task.id;
       } catch (e) {
         failed += 1;
-        message.error(`${file.name}: ${e instanceof Error ? e.message : t('import_report_failed')}`);
+        message.error(`${file.name}: ${plainError(e, t('import_report_failed'))}`);
       }
     }
     setBusy(false);

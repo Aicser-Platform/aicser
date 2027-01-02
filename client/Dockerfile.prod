@@ -60,6 +60,8 @@ ARG NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ARG NEXT_BUILD_CPUS=1
 ARG NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072
 ARG NEXT_LOW_MEM=1
+# 1 = skip the type check inside `next build` (local low-memory builds only; production keeps it).
+ARG NEXT_SKIP_TYPECHECK=0
 
 # Set them as environment variables for the build
 ENV NEXT_PUBLIC_AUTH_PROVIDER=$NEXT_PUBLIC_AUTH_PROVIDER
@@ -84,6 +86,7 @@ ENV NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=$NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_DEV_CPUS=$NEXT_BUILD_CPUS
 ENV NEXT_LOW_MEM=$NEXT_LOW_MEM
+ENV NEXT_SKIP_TYPECHECK=$NEXT_SKIP_TYPECHECK
 
 RUN node scripts/setup-ee.js
 # Next 16 defaults to Turbopack for `next build`. This app still needs webpack

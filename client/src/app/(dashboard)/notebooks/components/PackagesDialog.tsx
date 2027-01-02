@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/a
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
+import { plainError } from '@/lib/ui/plainError';
 
 type Approved = { name: string; version: string; license?: string | null; size: number; sha256: string; added_at?: string };
 type Policy = { pyodide_version: string; extra: Approved[] };
@@ -72,7 +73,7 @@ export function PackagesButton() {
           });
           for (const dep of out.missing_dependencies ?? []) missing.add(dep);
         } catch (err) {
-          errors.push(`${spec}: ${err instanceof Error ? err.message : t('packages_failed')}`);
+          errors.push(`${spec}: ${plainError(err, t('packages_failed'))}`);
         }
       }
       if (missing.size) setWarning(t('packages_missing_deps', { deps: [...missing].join(', ') }));
@@ -89,7 +90,7 @@ export function PackagesButton() {
       await fetchApi(`/api/notebook-runs/packages/${encodeURIComponent(name)}`, { method: 'DELETE' });
       await load();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('packages_failed'));
+      message.error(plainError(err, t('packages_failed')));
     }
   };
 

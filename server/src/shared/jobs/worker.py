@@ -205,7 +205,7 @@ _JOB_FUNCTIONS = [
     draft_semantic_model,            # on-demand: a new connection's starter semantic model (EE)
     understand_data,                 # on-demand: one pass over new or changed data (roles, personal data, joins, model, suggestions)
     export_workspace,                # on-demand: a person's whole workspace as one zip in their Drive
-    send_work_digests,               # cron (daily 01:00 UTC): My work digest emails (opt-in)
+    send_work_digests,               # cron (hourly): My work digest at 08:00 each person's time, only when new (opt-in)
     record_service_status,           # cron (every minute): the status page's probes and down/up emails
     refresh_exchange_rates,          # cron (daily 00:20 UTC): exchange rates for foreign-currency documents (EE)
     check_spend_alerts,              # cron (daily 07:10 UTC): AI and lakehouse budget alerts to admins (EE)
@@ -528,7 +528,7 @@ class WorkerSettings:
         ),
         cron(
             _FUNCTIONS_BY_NAME["send_work_digests"],
-            hour=1, minute=0,  # 08:00 in Phnom Penh / Bangkok / Jakarta
+            minute=0,  # hourly: each person's digest goes at 08:00 in their own timezone
             name="work_digests",
             timeout=1800,
         ),

@@ -1,0 +1,1 @@
+export { completeSupabasePasskey } from '@/ee';

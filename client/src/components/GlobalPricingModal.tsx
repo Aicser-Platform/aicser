@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import PricingModal from '@/components/PricingModal';
 import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { dialog } from '@/lib/ui/dialog';
+import { inSandbox } from '@/lib/sandboxMode';
 
 const edition = (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase();
 const community = edition !== 'enterprise' && edition !== 'ee';
@@ -26,6 +27,11 @@ export default function GlobalPricingModal() {
   useEffect(() => {
     const handler = (e: Event) => {
       const reason = (e as CustomEvent<{ reason?: string }>).detail?.reason;
+      if (inSandbox()) {
+        // A visitor trying the product sees no plans: the edge offers to keep their work (SaveWorkDialog).
+        window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason: 'blocked' } }));
+        return;
+      }
       if (hostedBilling) {
         if (reason) message.info(t('upgrade_needed_hosted'));
         setOpen(true);

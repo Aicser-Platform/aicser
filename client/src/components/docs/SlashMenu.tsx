@@ -35,6 +35,7 @@ import { pickImages } from '@/lib/office/files';
 import { toast } from 'sonner';
 import { TableSizeGrid } from '@/components/docs/TableSizeGrid';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 interface Item {
   id: string;
@@ -78,7 +79,7 @@ const ITEMS: Item[] = [
         .then(([image]) => {
           if (image) e.chain().focus().setImage({ src: image.dataUrl, alt: image.name }).run();
         })
-        .catch((error: unknown) => toast.error(error instanceof Error ? error.message : String(error)));
+        .catch((error: unknown) => toast.error(plainError(error)));
     },
   },
 ];

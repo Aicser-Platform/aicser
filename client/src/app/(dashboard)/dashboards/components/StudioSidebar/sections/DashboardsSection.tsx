@@ -62,6 +62,7 @@ import { formatApiValidationError } from '@/utils/validationErrorMessage';
 import { LibraryCollectionControls } from '@/components/library/LibraryCollectionControls';
 import { useImpactConfirm } from '@/components/impact/impact';
 import { useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const isEnterpriseEdition = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || '').toLowerCase(),
@@ -267,7 +268,7 @@ export function DashboardsSection() {
         }),
       );
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('template_create_failed'));
+      message.error(plainError(error, t('template_create_failed')));
     } finally {
       setCreatingTemplateId(null);
     }

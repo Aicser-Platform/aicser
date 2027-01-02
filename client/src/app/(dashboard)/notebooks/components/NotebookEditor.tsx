@@ -76,6 +76,7 @@ import '@/components/work-surface/work-surface.css';
 import '../notebooks.css';
 import '../../dashboards/styles/comments.css';
 import { useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const OUTPUT_ROWS = 200;
 const SIDEBAR_KEY = 'aicser.notebook.sidebar';
@@ -225,7 +226,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       setSaveState('saved');
       setLoadError(null);
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : t('load_failed'));
+      setLoadError(plainError(err, t('load_failed')));
     }
   }, [notebookId, t]);
 
@@ -560,7 +561,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       patchCell(cell.id, { output });
       return true;
     } catch (err) {
-      const raw = err instanceof Error ? err.message : String(err);
+      const raw = plainError(err);
       const text = controller.signal.aborted ? t(cell.type === 'python' && raw.includes('KeyboardInterrupt') ? 'stopped_kept' : 'stopped') : cell.type === 'python' ? cleanTraceback(raw) : raw;
       patchCell(cell.id, { output: { kind: 'error', text, ran_at: ranAt } });
       return false;
@@ -625,7 +626,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
             patchCell(from.id, { output: pythonOutput(out, ranAt) });
           }
         } catch (err) {
-          const raw = err instanceof Error ? err.message : String(err);
+          const raw = plainError(err);
           patchCell(from.id, { output: { kind: 'error', text: controller.signal.aborted ? t('stopped') : cleanTraceback(raw), ran_at: ranAt } });
           controlNext.current.clear();
         } finally {
@@ -923,7 +924,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         });
       }
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('ai_failed'));
+      message.error(plainError(err, t('ai_failed')));
     }
   }, [message, patchCell, pySources, t, py.frames]);
 
@@ -962,7 +963,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       if (run.status === 'failed') message.warning(t('run_results_failed', { when, error: run.error ?? '' }));
       else message.success(t('run_results_shown', { n: shown, when }));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('schedule_load_failed'));
+      message.error(plainError(err, t('schedule_load_failed')));
     }
   }, [message, nb, patchCell, t]);
 
@@ -1079,7 +1080,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         if (saveState === 'dirty') await saveNow();
         router.push(`/sheets/${id}`);
       } catch (err) {
-        message.error(err instanceof Error ? err.message : t('sheet_failed'));
+        message.error(plainError(err, t('sheet_failed')));
       }
     } else if (action === 'csv') {
       download(`${safeFileName(`${title} ${cell.name ?? ''}`)}.csv`, `\ufeff${toCsv(frame.columns, frame.rows)}`, 'text/csv;charset=utf-8');
@@ -1124,7 +1125,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
     else if (!readOnly) addCell('python', insertAfterIndex, { source: text });
   };
   const tell = (work: Promise<unknown>) => {
-    work.catch((err) => message.error(err instanceof Error ? err.message : t('files_failed')));
+    work.catch((err) => message.error(plainError(err, t('files_failed'))));
   };
   const downloadFile = async (f: NotebookFileRow) => {
     const url = URL.createObjectURL(await files.bytes(f));
@@ -1165,7 +1166,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
         </span>,
       );
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('dataset_failed'));
+      message.error(plainError(err, t('dataset_failed')));
     } finally {
       setSavingDataset(false);
     }
@@ -1207,7 +1208,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       if (key.startsWith('ipynb')) await exportIpynb(key === 'ipynb-outputs');
       else await exportReport(key.startsWith('pdf') ? 'pdf' : 'html', key.endsWith('-code'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('export_failed'));
+      message.error(plainError(err, t('export_failed')));
     }
   };
 
@@ -1218,7 +1219,7 @@ export function NotebookEditor({ notebookId }: { notebookId: string }) {
       versionRef.current = saved.version;
       setNb({ ...nb, visibility: saved.visibility, version: saved.version });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   };
 

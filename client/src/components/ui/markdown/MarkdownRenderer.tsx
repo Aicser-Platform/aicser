@@ -16,6 +16,7 @@ import {
   repairCollapsedMarkdown,
 } from '@/utils/userFriendlyMessages';
 import { useUiText } from '@/lib/i18n/uiText';
+import { Check, Copy, Pencil } from 'lucide-react';
 
 interface MarkdownRendererProps {
     content: string;
@@ -72,8 +73,9 @@ function MarkdownCodeBlock({
                     className="code-copy-btn"
                     onClick={handleCopy}
                     aria-label={copied ? 'Copied' : 'Copy code'}
+                    title={copied ? 'Copied' : 'Copy code'}
                 >
-                    {copied ? 'Copied' : 'Copy'}
+                    {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
                 </button>
             </div>
             <pre className="code-block">
@@ -91,31 +93,84 @@ let mermaidSeq = 0;
  * diagram appears; strict mode keeps labels as text (no HTML or scripts). If a diagram doesn't
  * parse, its source shows as code instead. */
 function MermaidDiagram({ code }: { code: string }) {
-  const uiText = useUiText();
+    const uiText = useUiText();
     const { isDarkMode } = useThemeMode();
+    const [source, setSource] = React.useState(code);
+    const [drawn, setDrawn] = React.useState(code);
+    const [editing, setEditing] = React.useState(false);
+    const [copied, setCopied] = React.useState(false);
     const [svg, setSvg] = React.useState<string | null>(null);
     const [failed, setFailed] = React.useState(false);
+
+    // A new diagram from the answer (it streams in) starts the drawing over.
+    const [given, setGiven] = React.useState(code);
+    if (given !== code) {
+        setGiven(code);
+        setSource(code);
+        setDrawn(code);
+    }
+    // While editing, the drawing follows the words after a short pause, not on every key.
+    React.useEffect(() => {
+        if (source === drawn) return;
+        const timer = setTimeout(() => setDrawn(source), 400);
+        return () => clearTimeout(timer);
+    }, [source, drawn]);
+    React.useEffect(() => {
+        if (!copied) return;
+        const timer = setTimeout(() => setCopied(false), 2000);
+        return () => clearTimeout(timer);
+    }, [copied]);
 
     React.useEffect(() => {
         let cancelled = false;
         void import('mermaid').then(async ({ default: mermaid }) => {
             mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: isDarkMode ? 'dark' : 'default' });
             try {
-                const { svg: out } = await mermaid.render(`md-diagram-${++mermaidSeq}`, code);
+                const { svg: out } = await mermaid.render(`md-diagram-${++mermaidSeq}`, drawn);
                 if (!cancelled) { setSvg(out); setFailed(false); }
             } catch {
                 if (!cancelled) setFailed(true);
             }
         }).catch(() => { if (!cancelled) setFailed(true); });
         return () => { cancelled = true; };
-    }, [code, isDarkMode]);
+    }, [drawn, isDarkMode]);
 
-    if (failed) {
-        return <MarkdownCodeBlock className="language-mermaid">{code}</MarkdownCodeBlock>;
+    if (failed && !editing) {
+        return <MarkdownCodeBlock className="language-mermaid">{source}</MarkdownCodeBlock>;
     }
-    return svg
-        ? <div className="markdown-diagram" role="img" aria-label={uiText("Diagram")} dangerouslySetInnerHTML={{ __html: svg }} />
-        : <div className="markdown-diagram" aria-busy="true" />;
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(source);
+            setCopied(true);
+        } catch {
+            /* the clipboard may be unavailable: nothing to say */
+        }
+    };
+    return (
+        <div className="markdown-diagram-wrap">
+            <div className="markdown-diagram-actions">
+                <button type="button" className="markdown-icon-btn" onClick={copy} aria-label={uiText(copied ? 'Copied' : 'Copy diagram')} title={uiText(copied ? 'Copied' : 'Copy diagram')}>
+                    {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+                </button>
+                <button type="button" className="markdown-icon-btn" onClick={() => setEditing((v) => !v)} aria-pressed={editing} aria-label={uiText(editing ? 'Done editing' : 'Edit diagram')} title={uiText(editing ? 'Done editing' : 'Edit diagram')}>
+                    {editing ? <Check aria-hidden /> : <Pencil aria-hidden />}
+                </button>
+            </div>
+            {svg
+                ? <div className="markdown-diagram" role="img" aria-label={uiText('Diagram')} dangerouslySetInnerHTML={{ __html: svg }} />
+                : <div className="markdown-diagram" aria-busy="true" />}
+            {editing ? (
+                <textarea
+                    className="markdown-diagram-source"
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    spellCheck={false}
+                    aria-label={uiText('Diagram source')}
+                    rows={Math.min(14, Math.max(4, source.split('\n').length + 1))}
+                />
+            ) : null}
+        </div>
+    );
 }
 
 /** ```svg blocks as pictures (an illustration, icon or infographic Aicser drew). The SVG is the model's output, so

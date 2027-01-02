@@ -30,6 +30,7 @@ import {
   type ModelProfile,
 } from '@/components/settings/ModelConnectionFields';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 export interface LocalServer {
   kind: 'ollama' | 'lmstudio' | 'llamacpp' | 'mlx' | 'vllm' | 'sglang' | 'openai';
@@ -215,7 +216,7 @@ function VettedModels({ onOllama, busy, installed, toFolder, fallback = null }: 
         if (p.status !== 'downloading') window.clearInterval(poll);
       }, 2000);
     } catch (e) {
-      setSaving((s) => ({ ...s, [m.id]: e instanceof Error ? e.message : t('search_failed') }));
+      setSaving((s) => ({ ...s, [m.id]: plainError(e, t('search_failed')) }));
     }
   };
   const shown = list.models.filter((m) => m.gguf_file && !(m.pull_ref && installed.includes(m.pull_ref))).slice(0, 12);
@@ -284,7 +285,7 @@ function FindModel({ onDownload, busy, installed }: { onDownload: (name: string)
       setLooking(true);
       fetchApi<{ models: Found[] }>(`local-models/search?q=${encodeURIComponent(q)}`)
         .then((r) => on && (setFound(r.models), setProblem(null)))
-        .catch((e: unknown) => on && setProblem(e instanceof Error ? e.message : t('search_failed')))
+        .catch((e: unknown) => on && setProblem(plainError(e, t('search_failed'))))
         .finally(() => on && setLooking(false));
     }, 400);
     return () => {
@@ -303,7 +304,7 @@ function FindModel({ onDownload, busy, installed }: { onDownload: (name: string)
         setFiles(r);
         setQuant(r.options[0]?.quant ?? '');
       })
-      .catch((e: unknown) => on && setProblem(e instanceof Error ? e.message : t('search_failed')));
+      .catch((e: unknown) => on && setProblem(plainError(e, t('search_failed'))));
     return () => {
       on = false;
     };
@@ -432,7 +433,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
       setAddress(found.endpoint);
     } catch (e) {
       setServer(null);
-      setError(e instanceof Error ? e.message : t('not_found'));
+      setError(plainError(e, t('not_found')));
     } finally {
       setLooking(false);
     }
@@ -456,7 +457,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
     const chosen = (saved?.models ?? []).filter((m) => models.includes(m));
     fetchApi('users/ai-provider-keys/ollama/check', json({ models: chosen }))
       .then(() => setRechecking(chosen))
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : t('search_failed')));
+      .catch((e: unknown) => setError(plainError(e, t('search_failed'))));
   };
 
   const detect = useCallback(async () => {
@@ -640,7 +641,7 @@ export function LocalModelsPanel({ saved, onSave, onClear, onCancel, saving }: {
           {can.search ? (
             <FindModel installed={server.models.map((m) => m.id)} busy={Boolean(pulling)} onDownload={(name) => {
               setPulling(null);
-              fetchApi('local-models/pull', json({ endpoint: server.endpoint, name })).then(() => setPulling(name)).catch((e: unknown) => setError(e instanceof Error ? e.message : t('search_failed')));
+              fetchApi('local-models/pull', json({ endpoint: server.endpoint, name })).then(() => setPulling(name)).catch((e: unknown) => setError(plainError(e, t('search_failed'))));
             }} />
           ) : null}
         </section>

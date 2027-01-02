@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { captureClientException } from '@/lib/observability/capture';
+import { isStaleApp, recoverFrom } from '@/lib/ui/recover';
 
 export default function GlobalError({
   error,
@@ -10,25 +11,21 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const isChunkError = /loading (css )?chunk .+ failed/i.test(error?.message || '');
-
   useEffect(() => {
-    captureClientException(error);
-    if (isChunkError && typeof window !== 'undefined') {
-      // Auto-reload to recover from superseded dev server chunks after container restart
-      window.location.reload();
-    }
-  }, [error, isChunkError]);
+    // A newer version was published (reload once) or the session ended (sign in again); anything else is reported.
+    if (recoverFrom(error) === 'show') captureClientException(error);
+  }, [error]);
 
   return (
     <html lang="en">
       <body style={{ padding: 40, fontFamily: 'Inter, sans-serif' }}>
         <h2>Something went wrong</h2>
-        <p>{error.message || 'An unexpected error occurred.'}</p>
+        {/* The raw error goes to error reporting, never on screen. */}
+        <p>Reload the page to carry on. Your saved work is safe.</p>
         <button
           type="button"
           onClick={() => {
-            if (isChunkError && typeof window !== 'undefined') {
+            if (isStaleApp(error) && typeof window !== 'undefined') {
               window.location.reload();
             } else {
               reset();

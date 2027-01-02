@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef, type ReactNode } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuthStore as useAuth } from '@/stores/useAuthStore';
@@ -27,6 +27,9 @@ import { Separator } from '@/components/aicser-ui/separator';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { heldClaimTicket, resumeTrialWorkspace } from '@/lib/sandboxClaim';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
+import { HumanCheck } from '@/lib/auth/humanCheck';
+import { passkeyCancelled, passkeysSupported, signInWithPasskey } from '@/lib/auth/passkeys';
 
 const IS_EE = process.env.NEXT_PUBLIC_EDITION === 'enterprise';
 const AUTH_PROVIDER = (process.env.NEXT_PUBLIC_AUTH_PROVIDER ?? '').trim().toLowerCase();
@@ -137,6 +140,8 @@ export interface AuthPanelProps {
   next?: string;
   /** Modal: open on sign-up instead of sign-in. */
   initialMode?: 'signin' | 'signup';
+  /** Leave out "Log in with Telegram" (the page that links a Telegram already has one). */
+  hideTelegram?: boolean;
 }
 
 /**
@@ -144,7 +149,7 @@ export interface AuthPanelProps {
  * Telegram. The same panel is the /login page and the sign-in modal that public pages and trial
  * workspaces open, so there is one sign-in to keep secure.
  */
-export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: AuthPanelProps) {
+export function AuthPanel({ variant = 'page', next: nextProp, initialMode, hideTelegram }: AuthPanelProps) {
   const uiText = useUiText();
   const inModal = variant === 'modal';
   const t = useTranslations('auth');
@@ -191,6 +196,10 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
   const [ssoLoading, setSsoLoading] = useState(false);
   const [oauthLoadingProvider, setOauthLoadingProvider] = useState<SupabaseOAuthProvider | null>(null);
   const [signupMessage, setSignupMessage] = useState<string | null>(null);
+  const [canPasskey, setCanPasskey] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
+  useEffect(() => setCanPasskey(passkeysSupported() && !IS_KEYCLOAK_SSO && !IS_ENTRA_SSO), []);
   const {
     login,
     signup,
@@ -310,6 +319,27 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
     useAuth.getState().init();
   };
 
+  const onPasskey = async () => {
+    clearLoginError();
+    setPasskeyError(null);
+    setPasskeyBusy(true);
+    try {
+      const result = await signInWithPasskey();
+      const { clearIntentionalLogout } = await import('@/auth/logoutBarrier');
+      clearIntentionalLogout();
+      if (result.supabase) {
+        const mod = await import('@/ee-lazy/completeSupabasePasskey');
+        await mod.completeSupabasePasskey(result.supabase.token_hash);
+      }
+      finishSignIn();
+    } catch (e) {
+      if (e instanceof TwoFactorRequiredError) setTwoFactorToken(e.loginToken);
+      else if (!passkeyCancelled(e)) setPasskeyError(plainError(e, t('passkey_failed')));
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
   const focusField = (id: string) => {
     if (typeof document === 'undefined') return;
     requestAnimationFrame(() => document.getElementById(id)?.focus());
@@ -360,7 +390,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         setTwoFactorToken(e.loginToken);
         return;
       }
-      const message = e instanceof Error ? e.message : '';
+      const message = plainError(e, '');
       const lower = message.toLowerCase();
       if (isSignUp && (lower.includes('username') || lower.includes('user name'))) {
         setErrors({ username: t('username_rules') });
@@ -405,7 +435,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
       const message = await forgotPassword(forgotEmail.trim());
       setForgotMessage(message || t('reset_email_sent'));
     } catch (err) {
-      setForgotError(err instanceof Error ? err.message : t('reset_send_failed'));
+      setForgotError(plainError(err, t('reset_send_failed')));
     } finally {
       setForgotLoading(false);
     }
@@ -605,6 +635,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           </Field>
         ) : null}
 
+        <HumanCheck />
         <div className="login-submit-item">
           <Button type="submit" className="w-full" size="lg" disabled={loading}>
             {loading ? <Spinner /> : null}
@@ -612,6 +643,23 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
           </Button>
         </div>
       </form>
+
+      {canPasskey && !isSignUp ? (
+        <div className="login-submit-item">
+          <Button
+            type="button"
+            className="w-full"
+            size="lg"
+            variant="outline"
+            disabled={passkeyBusy}
+            onClick={() => void onPasskey()}
+          >
+            {passkeyBusy ? <Spinner /> : <KeyRound />}
+            {t('passkey_sign_in')}
+          </Button>
+          {passkeyError ? <FieldError>{passkeyError}</FieldError> : null}
+        </div>
+      ) : null}
 
       {IS_EE ? (
         <>
@@ -676,7 +724,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
         </>
       ) : null}
 
-      <TelegramLoginButton next={destination} />
+      {hideTelegram ? null : <TelegramLoginButton next={destination} />}
       {inModal ? null : claimTicket ? (
         <Button
           type="button"
@@ -748,6 +796,7 @@ export function AuthPanel({ variant = 'page', next: nextProp, initialMode }: Aut
             />
             {forgotEmailError ? <FieldError>{forgotEmailError}</FieldError> : null}
           </Field>
+          <HumanCheck />
           <Button type="submit" className="w-full" disabled={forgotLoading}>
             {forgotLoading ? <Spinner /> : null}
             {t('send_instructions')}

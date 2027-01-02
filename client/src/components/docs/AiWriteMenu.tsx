@@ -18,6 +18,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/aicser-ui/popover';
 import { fetchApi } from '@/utils/api';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 type Action = 'rewrite' | 'shorter' | 'longer' | 'fix' | 'professional' | 'friendly' | 'concise' | 'summarize' | 'continue' | 'translate' | 'custom';
 type Result = { text: string; note?: string; mode: 'replace' | 'insert_after' };
@@ -87,7 +88,7 @@ export function AiWriteMenu({ editor, title }: Readonly<{ editor: Editor; title:
       });
       setResult({ ...out, from: start, to: end });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      toast.error(plainError(error));
     } finally {
       setBusy(null);
     }

@@ -2,7 +2,8 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { resumeHref } from '@/lib/ui/lastTab';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
@@ -72,11 +73,15 @@ function useChannelUnread(enabled: boolean): { unread: number; mentions: number 
     refetchInterval: 120_000,
     staleTime: 60_000,
   });
-  return enabled ? { unread: q.data?.unread ?? 0, mentions: q.data?.mentions ?? 0 } : { unread: 0, mentions: 0 };
+  // Messages meant for the person (named, a thread they're in, a direct message) and customers waiting for an answer.
+  return enabled
+    ? { unread: q.data?.unread ?? 0, mentions: (q.data?.mentions ?? 0) + (q.data?.customers ?? 0) }
+    : { unread: 0, mentions: 0 };
 }
 
 function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   const t = useTranslations('nav');
+  const router = useRouter();
   const work = useNeedsMeCount(link.key === 'work' && isEnterpriseEdition);
   const talk = useChannelUnread((link.key === 'chat' || link.key === 'channels') && isEnterpriseEdition);
   // @mentions and direct messages are counted; other unread chatter is a dot.
@@ -89,7 +94,12 @@ function NavMenuItem({ link, active }: { link: NavLinkDef; active: boolean }) {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={active} tooltip={hint ? `${label} — ${hint}` : label}>
-        <Link href={link.href} title={hint} data-guide={`nav-${link.key}`} className="relative" onMouseEnter={() => preloadRoute(link.href)}>
+        <Link href={link.href} title={hint} data-guide={`nav-${link.key}`} className="relative" onMouseEnter={() => preloadRoute(link.href)}
+          onClick={(e) => {
+            // Back to the tab last open there; read on click so the server-drawn link stays the same.
+            const to = resumeHref(link.href);
+            if (to !== link.href && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); router.push(to); }
+          }}>
           {Icon ? <Icon aria-hidden /> : null}
           <span>{label}</span>
           {needs || dot ? (

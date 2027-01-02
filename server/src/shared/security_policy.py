@@ -202,7 +202,9 @@ async def enforce(request: Request, payload: Dict[str, Any]) -> None:
     if idle and not machine:
         await _check_idle(user_id, payload, idle)
 
-    if policy.get("require_two_step") and not machine and info["password"] and not info["two_step"]:
+    # A passkey sign-in already proves the device and the person (user verification is required).
+    passkey = "webauthn" in (payload.get("amr") or [])
+    if policy.get("require_two_step") and not machine and not passkey and info["password"] and not info["two_step"]:
         path = request.url.path
         if not path.startswith(TWO_STEP_OPEN):
             raise _deny(403, "two_step_required",

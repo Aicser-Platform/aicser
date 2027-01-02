@@ -14,6 +14,7 @@ import { followTaskEvents, TASK_DONE_STATUSES } from '@/lib/agent/taskStream';
 import { cn } from '@/lib/ui/utils';
 import { fetchApi } from '@/utils/api';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 /** What the panel needs of an Agent task (server: ee/modules/agent). */
 type Output = { title: string; summary?: string | null; undo?: unknown; undone?: boolean; href?: string | null };
@@ -66,7 +67,7 @@ const json = (body: unknown) => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 
 /** A tool name as words ("docs_edit" → "Docs edit"); the agent's own step summaries are preferred. */
 const toolWords = (name: string) => {

@@ -4,7 +4,7 @@
 [build]
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
-watchPatterns = ["Dockerfile", "requirements.txt", "app.py"]
+watchPatterns = ["Dockerfile", "requirements*.txt", "app.py", "tinyasr_engine.py", "tinyasr-src/**", "khmer/**"]
 
 [deploy]
 healthcheckPath = "/health"

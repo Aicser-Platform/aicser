@@ -44,6 +44,7 @@ def spec_for(entry: RouteTool) -> ToolSpec:
         surfaces=policy.surfaces,
         core=policy.core,
         untrusted_output=policy.untrusted_output,
+        ask_when=policy.ask_when,
         source=f"{SOURCE_PREFIX}{entry.operation_id}",
     )
 

@@ -2,6 +2,7 @@
 import, bulk changes, saved views, files and apps kept in the organization's own PostgreSQL."""
 
 import json
+import types
 import uuid
 
 import pytest
@@ -359,3 +360,150 @@ async def test_an_app_can_live_in_the_organizations_own_postgres(env, monkeypatc
     with pytest.raises(S.AppError, match="isn't available"):
         await S.create_app(organization_id=str(uuid.uuid4()), project_id=None, user_id=USER, template="hr",
                            storage_target={"kind": "postgres", "data_source_id": source_id})
+
+
+@pytest.mark.asyncio
+async def test_small_changes_by_name_apply_and_undo_back_to_the_version_before(env, monkeypatch):
+    """The Agent's way to grow an app: changes by name, planned and applied on the app's own definition, then Undo
+    from the task's card puts the version before back (and refuses once someone changed the app since)."""
+    from src.core import tool_registry as TR
+    from src.modules.apps import agent_undo as U
+    from src.modules.apps.spec_edits import apply_edits
+
+    S, org, _ = env
+    app = await _app(S, org, "crm")
+    before = app.version
+    spec = apply_edits(app.spec, [
+        {"op": "add_field", "table": "Deals", "field": {"name": "Win reason", "type": "choice", "choices": ["Price", "Fit"]}},
+        {"op": "change_field", "table": "deals", "field": "title", "set": {"label": "Deal name"}},
+    ])
+    plan = await S.plan_change(app, spec)
+    assert any("win_reason" in o["describe"] for o in plan["operations"]) and not plan["destructive"]
+    await S.apply_change(str(app.id), spec, USER, expected_version=before)
+    app = await S.load(str(app.id), org)
+    acc = await S.write_record(app, "accounts", {"name": "A"}, USER)
+    assert (await S.write_record(app, "deals", {"title": "x", "account": acc["id"], "win_reason": "Fit"}, USER))["win_reason"] == "Fit"
+
+    async def apply_tool(caller, args):  # the apply route, without the HTTP hop
+        out = await S.apply_change(args["app_id"], args["spec"], caller.user_id, args["allow_destructive"],
+                                   args["expected_version"])
+        return {"status": 200, "data": out}
+
+    tool = TR.ToolSpec(name=U.APPLY_TOOL, description="x", input_schema={}, handler=apply_tool, tier=TR.ToolTier.INTERNAL)
+    monkeypatch.setattr(U, "get_tool_registry", lambda: types.SimpleNamespace(get=lambda name: tool))
+    caller = TR.ToolCaller(user_id=USER, organization_id=org)
+    undo = {"app_id": str(app.id), "version": before, "expected": app.version}
+    done = await U.restore_app_version(caller, undo)
+    app = await S.load(str(app.id), org)
+    deals = next(e for e in app.spec["entities"] if e["name"] == "deals")
+    assert done["restored"] == before and "win_reason" not in [f["name"] for f in deals["fields"]]
+    with pytest.raises(TR.ToolError, match="changed after this"):
+        await U.restore_app_version(caller, undo)  # the app moved on (the undo itself was a change)
+
+
+@pytest.mark.asyncio
+async def test_undo_puts_back_the_records_a_task_changed_from_history(env, monkeypatch):
+    """What an agent task changes is tagged with the task in the app's history; Undo on the task's card adds back
+    what it deleted, puts back what it changed, removes what it added, and leaves what a person changed after it."""
+    from src.core import tool_registry as TR
+    from src.modules.apps import agent_undo as U
+    from src.modules.authentication.delegated import IN_PROCESS_SCOPE, in_process_identity, mint_delegated_token
+
+    S, org, _ = env
+    app = await _app(S, org, "crm")
+    acc = await S.write_record(app, "accounts", {"name": "Before"}, USER)
+    kept = await S.write_record(app, "accounts", {"name": "Kept"}, USER)
+    gone = await S.write_record(app, "accounts", {"name": "Gone"}, USER)
+    run = str(uuid.uuid4())
+    token = mint_delegated_token(user_id=USER, organization_id=org, run_id=run, scopes=(IN_PROCESS_SCOPE,))
+    with in_process_identity(token):
+        added = await S.write_record(app, "accounts", {"name": "Added by the task"}, USER)
+        await S.write_record(app, "accounts", {"name": "Changed by the task"}, USER, acc["id"])
+        await S.write_record(app, "accounts", {"name": "Task's"}, USER, kept["id"])
+        await S.delete_record(app, "accounts", gone["id"], USER)
+    await S.write_record(app, "accounts", {"name": "A person's, after"}, USER, kept["id"])  # theirs stays
+
+    async def no_check(caller, app, permission):
+        return None
+
+    monkeypatch.setattr(U, "_actor_for_app", no_check)
+    done = await U.undo_records(TR.ToolCaller(user_id=USER, organization_id=org, run_id=run),
+                                {"app_id": str(app.id), "entity": "accounts"})
+    assert done == {"put_back": 3, "left": 1}
+    assert (await S.get_record(app, "accounts", acc["id"]))["name"] == "Before"
+    assert (await S.get_record(app, "accounts", kept["id"]))["name"] == "A person's, after"
+    assert (await S.get_record(app, "accounts", gone["id"]))["name"] == "Gone"
+    names = [r["name"] for r in (await S.list_records(app, "accounts"))["records"]]
+    assert "Added by the task" not in names and added["id"] not in [r["id"] for r in (await S.list_records(app, "accounts"))["records"]]
+
+
+@pytest.mark.asyncio
+async def test_a_field_changes_type_by_adding_one_and_copying_values_into_it(env):
+    """Retyping without losing data: add the new field, copy the old one's values into it read as its type (what
+    doesn't fit stays empty and is counted), and only a field the same change adds can be copied into."""
+    from src.modules.apps import records as R
+    from src.modules.apps.spec_edits import EditError, apply_edits, copies
+
+    S, org, _ = env
+    made = await S.create_app(organization_id=org, project_id=None, user_id=USER, spec={"name": "Stock", "entities": [
+        {"name": "item", "fields": [{"name": "name", "type": "text"}, {"name": "price_text", "type": "text"},
+                                     {"name": "grade_text", "type": "text"}, {"name": "ok_text", "type": "text"}]}]})
+    app = await S.load(made["id"], org)
+    for name, price, grade, ok in (("a", "1,200.50", "high", "Yes"), ("b", "abc", "LOW", "no"), ("c", None, "odd", "?")):
+        await S.write_record(app, "item", {"name": name, "price_text": price, "grade_text": grade, "ok_text": ok}, USER)
+    changes = [
+        {"op": "add_field", "table": "item", "field": {"name": "Price", "type": "money"}},
+        {"op": "add_field", "table": "item", "field": {"name": "Grade", "type": "choice", "choices": ["High", "Low"]}},
+        {"op": "add_field", "table": "item", "field": {"name": "Ok", "type": "boolean"}},
+        {"op": "copy_values", "table": "item", "from": "price_text", "to": "Price"},
+        {"op": "copy_values", "table": "item", "from": "grade_text", "to": "grade"},
+        {"op": "copy_values", "table": "item", "from": "ok_text", "to": "ok"},
+    ]
+    spec = apply_edits(app.spec, changes)
+    steps = copies(spec, changes, app.spec)
+    await S.apply_change(str(app.id), spec, USER, expected_version=app.version)
+    app = await S.load(str(app.id), org)
+    done = [await R.copy_field_values(app, c["table"], c["from"], c["to"], USER) for c in steps]
+    assert done == [{"copied": 1, "left": 1}, {"copied": 2, "left": 1}, {"copied": 2, "left": 1}]
+    rows = {r["name"]: r for r in (await S.list_records(app, "item"))["records"]}
+    assert float(rows["a"]["price"]) == 1200.5 and rows["b"]["price"] is None and rows["c"]["price"] is None
+    assert (rows["a"]["grade"], rows["b"]["grade"], rows["c"]["grade"]) == ("High", "Low", None)
+    assert (rows["a"]["ok"], rows["b"]["ok"], rows["c"]["ok"]) == (True, False, None)
+    with pytest.raises(EditError, match="field this change adds"):
+        apply_edits(app.spec, [{"op": "copy_values", "table": "item", "from": "name", "to": "price_text"}])
+    with pytest.raises(EditError, match="copy first"):
+        apply_edits(app.spec, [{"op": "add_field", "table": "item", "field": {"name": "Label", "type": "text"}},
+                               {"op": "copy_values", "table": "item", "from": "name", "to": "label"},
+                               {"op": "remove_field", "table": "item", "field": "name"}])
+
+
+async def test_a_redesign_is_tried_on_a_copy_with_recent_records_and_the_real_app_stays_as_it_was(env):
+    """try_change: a private trial with the app's definition, its recent records (links kept where both ends came
+    along, an archived record left out), then the changes, data-losing ones included; the real app is untouched."""
+    from src.modules.apps.trial import order, try_change
+
+    S, org, _ = env
+    made = await S.create_app(organization_id=org, project_id=None, user_id=USER, spec={"name": "Sales", "entities": [
+        {"name": "company", "fields": [{"name": "name", "type": "text"}]},
+        {"name": "deal", "fields": [{"name": "title", "type": "text"}, {"name": "amount_text", "type": "text"},
+                                     {"name": "company", "type": "relation", "relation": "company"}]}]})
+    app = await S.load(made["id"], org)
+    acme = await S.write_record(app, "company", {"name": "Acme"}, USER)
+    await S.write_record(app, "deal", {"title": "Big", "amount_text": "1,000", "company": acme["id"]}, USER)
+    gone = await S.write_record(app, "deal", {"title": "Old", "amount_text": "5"}, USER)
+    await S.delete_record(app, "deal", gone["id"], USER)
+    changes = [{"op": "add_field", "table": "deal", "field": {"name": "Amount", "type": "money"}},
+               {"op": "copy_values", "table": "deal", "from": "amount_text", "to": "Amount"}]
+    out = await try_change(app, USER, changes, None)
+    assert out["trial_of"] == str(app.id) and out["records_copied"] == {"company": 1, "deal": 1}
+    assert out["undo"] == {"handler": "archive_app", "args": {"app_id": out["id"]}} and out["name"].endswith("(trial)")
+    trial = await S.load(out["id"], org)
+    (deal,) = (await S.list_records(trial, "deal"))["records"]
+    assert float(deal["amount"]) == 1000 and deal["company"] == acme["id"]
+    real = await S.load(str(app.id), org)
+    assert real.version == app.version and "amount" not in {f["name"] for f in real.spec["entities"][1]["fields"]}
+    # A removal goes through on the trial without asking (it's a copy); the real app would still ask.
+    out2 = await try_change(real, USER, [{"op": "remove_field", "table": "deal", "field": "amount_text"}], None)
+    assert out2["applied"]
+    assert order({"entities": [{"name": "b", "fields": [{"name": "a", "type": "relation", "relation": "a", "required": True}]},
+                               {"name": "a", "fields": []}]}) == ["a", "b"]

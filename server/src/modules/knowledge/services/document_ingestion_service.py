@@ -131,10 +131,19 @@ _OCR_MAX_PAGES = int(os.getenv("KNOWLEDGE_OCR_MAX_PAGES", "30"))
 
 
 def _link_in_graph_later(doc_id: str) -> None:
-    """Enterprise: link the ready document into the knowledge graph (the things it talks about, the notes it links
-    to), in the background (ontology.linking). Never in the way of ingestion."""
+    """Which edition is current (knowledge.versions, every edition), then, on Enterprise, link the ready document into
+    the knowledge graph (the things it talks about, the notes it links to), in the background (ontology.linking).
+    Never in the way of ingestion."""
     from src.core.edition import is_ee_enabled
 
+    try:
+        import asyncio
+
+        from src.modules.knowledge.versions import mark_versions_safely
+
+        asyncio.get_running_loop().create_task(mark_versions_safely(doc_id))
+    except Exception:  # noqa: BLE001
+        logger.debug("Versions not scheduled for %s", doc_id, exc_info=True)
     if not is_ee_enabled():
         return
     try:

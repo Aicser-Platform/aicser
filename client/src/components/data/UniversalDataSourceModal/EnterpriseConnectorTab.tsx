@@ -19,6 +19,7 @@ import { NumberInput } from '@/components/aicser-ui/number-input';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Switch } from '@/components/aicser-ui/switch';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { plainError } from '@/lib/ui/plainError';
 
 interface EnterpriseConnectorTabProps {
     onConnectionCreated: (dataSource: any) => void;
@@ -124,7 +125,7 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
                 message.error(`${t('connection_test_failed')}: ${result.error}`);
             }
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Connection test failed';
+            const errorMessage = plainError(error, 'Connection test failed');
             setTestResult({ success: false, error: errorMessage });
             message.error(errorMessage);
         } finally {
@@ -161,7 +162,7 @@ const EnterpriseConnectorTab: React.FC<EnterpriseConnectorTabProps> = ({
                 message.error(`${t('failed_create_connection')}: ${result.error}`);
             }
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : 'Failed to create connection';
+            const errorMessage = plainError(error, 'Failed to create connection');
             message.error(errorMessage);
         } finally {
             setLoading(false);

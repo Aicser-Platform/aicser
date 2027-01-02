@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { useSandboxStatus } from '@/hooks/useSandboxStatus';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -8,6 +9,7 @@ import { toast } from 'sonner';
 import {
   CreditCard,
   Crown,
+  Gift,
   Headset,
   LogOut,
   MessageSquareText,
@@ -49,6 +51,7 @@ import { useOrganizationStore } from '@/stores/useOrganizationStore';
 import { useProfileStore } from '@/stores/useProfileStore';
 import { useSubscriptionStore } from '@/stores/useSubscriptionStore';
 import { fetchApi } from '@/utils/api';
+import { getMyReferral } from '@/services/shareLinks';
 import { getBuildTimeAiserVersionLabel } from '@/utils/appVersion';
 import { isSelfHostDeploymentFromEnv } from '@/utils/deploymentMode';
 import { getPlanRemaining } from '@/utils/planRemaining';
@@ -97,6 +100,16 @@ export function UserMenu() {
   const locale = useLocale();
   const { openHelp } = useFeaturebaseStore();
   const { user, logout } = useAuthStore();
+  // The person's own invite link, copied in one step (a friend who joins and starts using Aicser earns you both credits).
+  const copyInvite = async () => {
+    try {
+      const mine = await getMyReferral();
+      await navigator.clipboard.writeText(`${window.location.origin}/login?mode=signup&ref=${encodeURIComponent(mine.referral_code)}`);
+      toast.success(t('invite_link_copied', { credits: mine.reward_per_activation }));
+    } catch {
+      toast.error(t('invite_link_failed'));
+    }
+  };
   const { planType, usage, subscription, loading: subLoading, refresh, init } = useSubscriptionStore();
   const onboardingStore = useOnboardingStore();
   const { startOnboarding } = useOnboarding();
@@ -117,6 +130,8 @@ export function UserMenu() {
   const organization = useOrganizationStore((s) => s.currentOrganization);
   const [open, setOpen] = React.useState(false);
   const [pricingOpen, setPricingOpen] = React.useState(false);
+  // A try-it workspace has its own way forward (Keep, in the sandbox bar): no plans there.
+  const inTrySpace = Boolean(useSandboxStatus()?.active);
   const { members } = useOrganizationMembers(
     organization?.id ? String(organization.id) : null,
     open && isEnterpriseEdition
@@ -289,7 +304,7 @@ export function UserMenu() {
           <UsageMeter label={t('projects')} used={projects?.used ?? 0} limit={meterLimit(projects, 1)} />
         ) : null}
         <div className="flex flex-wrap items-center gap-1">
-          {canManageBilling && (planType === 'free' || planType === 'pro' || isTrial) ? (
+          {canManageBilling && !inTrySpace && (planType === 'free' || planType === 'pro' || isTrial) ? (
             <Button
               size="xs"
               onClick={() => {
@@ -438,6 +453,12 @@ export function UserMenu() {
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSeparator />
+          {isEnterpriseEdition && !isSelfHostDeploymentFromEnv() ? (
+            <DropdownMenuItem onSelect={() => void copyInvite()}>
+              <Gift />
+              {t('copy_invite_link')}
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem onSelect={() => openHelp()}>
             <Headset />
             {t('get_help')}

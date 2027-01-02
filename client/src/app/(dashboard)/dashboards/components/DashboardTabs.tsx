@@ -30,6 +30,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { notify as message } from '@/lib/ui/notify';
+import { startWork } from '@/lib/ui/backgroundWork';
 import './DashboardTabs.css';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
 import { SchedulePublishModals } from './SchedulePublishModals';
@@ -420,7 +421,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     const subtitle = subtitleDraft.trim() || undefined;
     if (format === 'pdf_report') {
       // Paginated document rendered on the server: cover, KPIs, one chart per page.
-      const hideReport = message.loading(td('export_preparing_report'), 0);
+      const work = startWork(td('export_preparing_report'));
       setExportBusy(true);
       try {
         const { blob } = await fetchApiBlob(`charts/dashboards/${activeDashboardId}/export`, {
@@ -434,17 +435,16 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         a.download = `${title.replace(/[\\/:*?"<>|]+/g, '_')} - report.pdf`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        message.success(td('toast_export_pdf_ok'));
-      } catch (error) {
-        message.error(error instanceof Error && error.message ? error.message : td('toast_export_failed'));
+        work.done(td('toast_export_pdf_ok'));
+      } catch {
+        work.fail(td('toast_export_failed'), () => void handleDashboardExport(format));
       } finally {
-        hideReport();
         setExportBusy(false);
       }
       return;
     }
     const isPdf = format === 'pdf';
-    const hide = message.loading(isPdf ? td('export_preparing_pdf') : td('export_preparing_png'), 0);
+    const work = startWork(isPdf ? td('export_preparing_pdf') : td('export_preparing_png'));
     setExportBusy(true);
     try {
       await exportDashboardCanvas(isPdf ? 'pdf' : 'png', {
@@ -455,12 +455,10 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
         // Always respect the user's active light/dark theme
         matchTheme: true,
       });
-      message.success(isPdf ? td('toast_export_pdf_ok') : td('toast_export_png_ok'));
-    } catch (error) {
-      const detail = error instanceof Error ? error.message : td('toast_export_failed');
-      message.error(detail);
+      work.done(isPdf ? td('toast_export_pdf_ok') : td('toast_export_png_ok'));
+    } catch {
+      work.fail(td('toast_export_failed'), () => void handleDashboardExport(format));
     } finally {
-      hide();
       setExportBusy(false);
     }
   };
@@ -469,7 +467,7 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
     if (exportBusy) return;
     const title = titleDraft.trim() || activeDashboard?.name || 'Dashboard';
     const subtitle = subtitleDraft.trim() || undefined;
-    const hide = message.loading(td('export_preparing_print'), 0);
+    const work = startWork(td('export_preparing_print'));
     setExportBusy(true);
     void printDashboardOnly({
       title,
@@ -477,13 +475,9 @@ export const DashboardTabs: React.FC<DashboardTabsProps> = ({
       branding: exportBranding,
       matchTheme: true,
     })
-      .then(() => message.success(td('toast_export_print_ok')))
-      .catch((error) => {
-        const detail = error instanceof Error ? error.message : td('toast_export_failed');
-        message.error(detail);
-      })
+      .then(() => work.done(td('toast_export_print_ok')))
+      .catch(() => work.fail(td('toast_export_failed'), handleDashboardPrint))
       .finally(() => {
-        hide();
         setExportBusy(false);
       });
   };

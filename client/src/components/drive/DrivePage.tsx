@@ -1,5 +1,6 @@
 'use client';
 
+import { startWork } from '@/lib/ui/backgroundWork';
 import {
   ChevronDown,
   ChevronRight,
@@ -73,11 +74,12 @@ import {
 import { DriveBin } from './DriveBin';
 import { useDrive } from './useDrive';
 import { openRecorder } from '@/recorder/open';
+import { plainError } from '@/lib/ui/plainError';
 
 type View = 'home' | 'files' | 'shared' | 'bin' | DriveCategory;
 type Layout = 'grid' | 'list';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 const LAYOUT_KEY = 'aicser:drive:layout';
 const readLayout = (): Layout => {
   try {
@@ -302,11 +304,14 @@ export function DrivePage() {
       ),
     moveTo: (f) => setMoving({ file: f }),
     download: (f) => {
-      const pending = toast.loading(t('preparing', { name: f.name }));
-      void downloadFile(f, projectId).then(
-        () => toast.dismiss(pending),
-        (e: unknown) => toast.error(t('download_failed', { reason: message(e) }), { id: pending })
-      );
+      const download = () => {
+        const work = startWork(t('preparing', { name: f.name }));
+        void downloadFile(f, projectId).then(
+          () => work.done(),
+          (e: unknown) => work.fail(t('download_failed', { reason: message(e) }), download)
+        );
+      };
+      download();
     },
     sync: (f) => {
       if (syncLocked) return upgrade();

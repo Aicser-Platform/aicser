@@ -28,7 +28,7 @@ export function useVoiceInput({
 }: {
   value: string;
   onChange: (text: string) => void;
-  /** false for a published assistant's visitors: the browser's speech service only. */
+  /** false for a published assistant's visitors: the browser's own voice to text only. */
   server?: boolean;
   /** Shown as a toast when left out. */
   onProblem?: (problem: VoiceProblem, message: string) => void;
@@ -64,6 +64,14 @@ export function useVoiceInput({
         setRecording(false);
       },
       onWorking: () => notify.loading({ content: t('working'), duration: 2, key: 'voice' }),
+      // The first time only: the language pack downloads while they speak; then it says it's listening again.
+      onPreparing: (done, total) =>
+        done >= total
+          ? notify.info({ content: t('listening'), duration: 2, key: 'voice' })
+          : notify.loading({
+            content: t('preparing', { done: Math.round(done / 1e6), total: Math.max(1, Math.round(total / 1e6)) }),
+            key: 'voice',
+          }),
       onError: (problem) => {
         setRecording(false);
         notify.destroy('voice');

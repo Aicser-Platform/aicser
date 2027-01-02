@@ -301,6 +301,25 @@ if is_ee_enabled():
         logger.warning("Channels router not loaded: %s", _err)
 
     try:
+        # An organization's domains and the addresses of its public pages (EE); /api/sites for the web and TLS proxies.
+        from src.modules.domains.router import router as domains_router, sites as sites_router
+
+        api_router.include_router(domains_router, prefix="/api/domains", tags=["domains"],
+                                  dependencies=[Depends(require_valid_license)])
+        api_router.include_router(sites_router, prefix="/api/sites", tags=["domains"])
+    except Exception as _err:
+        logger.warning("Domains router not loaded: %s", _err)
+
+    try:
+        # Members' own calendars: busy times, bookings added to them, personal booking links (EE).
+        from src.modules.calendars.router import router as calendars_router
+
+        api_router.include_router(calendars_router, prefix="/api/calendars", tags=["calendars"],
+                                  dependencies=[Depends(require_valid_license)])
+    except Exception as _err:
+        logger.warning("Calendars router not loaded: %s", _err)
+
+    try:
         # WhatsApp, Telegram bots, Messenger and Instagram: accounts, the customer inbox, members' notices (EE, Channel).
         from src.modules.messaging.router import router as messaging_router, webhooks as messaging_webhooks
 

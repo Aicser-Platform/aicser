@@ -24,6 +24,7 @@ import {
 import { Input } from '@/components/aicser-ui/input';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { folderAndDescendants, folderService, folderTree, type Folder, type FolderAsset, type FolderNode } from '@/services/folderService';
+import { plainError } from '@/lib/ui/plainError';
 
 /** What a list shows: every item, the unfiled ones, or one folder (with its subfolders). */
 export type FolderView = 'all' | 'unfiled' | string;
@@ -154,7 +155,7 @@ export function FolderFilter({
       onChange(f.id);
       message.success(t('created', { name: f.name }));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('failed'));
+      message.error(plainError(err, t('failed')));
     }
   };
   const rename = async () => {
@@ -165,7 +166,7 @@ export function FolderFilter({
       await folderService.rename(current.id, name, projectId);
       await onFoldersChanged();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('failed'));
+      message.error(plainError(err, t('failed')));
     }
   };
   const remove = () => {
@@ -181,7 +182,7 @@ export function FolderFilter({
           onChange('all');
           await onFoldersChanged();
         } catch (err) {
-          message.error(err instanceof Error ? err.message : t('failed'));
+          message.error(plainError(err, t('failed')));
         }
       },
     });
@@ -270,7 +271,7 @@ export function MoveToFolderModal({
       message.success(folderId ? t('moved', { name: folders.find((f) => f.id === folderId)?.name ?? '' }) : t('moved_out'));
       onClose();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('failed'));
+      message.error(plainError(err, t('failed')));
     } finally {
       setBusy(false);
     }

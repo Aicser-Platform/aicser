@@ -99,6 +99,9 @@ async def get_activity_inbox(
     email = str(payload.get("email") or "").strip()
     if not user_id:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
+    from src.modules.notifications.attention import acted
+
+    await acted(user_id, "digest")  # they opened what the digest points to: it keeps its usual pace
 
     # These open their own short sessions: read them before this request's session takes a connection, so a request
     # never holds one connection while waiting for another (under load that exhausted the pool).

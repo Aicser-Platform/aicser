@@ -9,6 +9,7 @@ import '@/styles/docs.css';
 import { DocumentReader } from '@/components/docs/DocumentReader';
 import { SignDialog } from '@/components/docs/SignDialog';
 import { guestAct, guestCode, guestView, type GuestView } from '@/lib/docs/signing';
+import { plainError } from '@/lib/ui/plainError';
 
 export default function GuestSignPage() {
   const params = useParams<{ token: string }>();
@@ -27,7 +28,7 @@ export default function GuestSignPage() {
     let live = true;
     guestView(token).then(
       (next) => { if (live) setView(next); },
-      (err: unknown) => { if (live) setError(err instanceof Error ? err.message : t('apply_failed')); },
+      (err: unknown) => { if (live) setError(plainError(err, t('apply_failed'))); },
     );
     return () => { live = false; };
   }, [token, t]);
@@ -81,7 +82,7 @@ export default function GuestSignPage() {
               onClick={() => {
                 void guestCode(token).then(
                   (sent) => setCodeNote(t('code_sent', { email: sent.email })),
-                  (err: unknown) => setError(err instanceof Error ? err.message : t('apply_failed')),
+                  (err: unknown) => setError(plainError(err, t('apply_failed'))),
                 );
               }}
             >
@@ -99,7 +100,7 @@ export default function GuestSignPage() {
               e.preventDefault();
               void guestAct(token, { code: code.trim(), decline: true, reason: reason.trim() }).then(
                 () => setDone(t('guest_declined')),
-                (err: unknown) => setError(err instanceof Error ? err.message : t('apply_failed')),
+                (err: unknown) => setError(plainError(err, t('apply_failed'))),
               );
             }}
           >

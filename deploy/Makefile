@@ -19,6 +19,8 @@ CE         := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ce.yml
 # values — FRONTEND_URL above all — win, as the env_file comment in docker-compose.ee.yml expects.
 EE_ENV_FILES := $(if $(wildcard $(DEPLOY_DIR)/.env),--env-file $(DEPLOY_DIR)/.env) $(if $(wildcard $(DEPLOY_DIR)/.env.ee),--env-file $(DEPLOY_DIR)/.env.ee)
 EE         := $(COMPOSE) $(EE_ENV_FILES) -f $(DEPLOY_DIR)/docker-compose.ee.yml
+# Runs heavy builds one at a time on this machine when the `heavy` helper is installed (~/.local/bin/heavy).
+HEAVY      := $(shell command -v heavy 2>/dev/null)
 EE_MINIO   := $(EE) -f $(DEPLOY_DIR)/docker-compose.ee.minio.yml
 EE_CONNECT := $(EE) -f $(DEPLOY_DIR)/docker-compose.connect.yml
 EE_SELF_HOST := $(COMPOSE) -f $(DEPLOY_DIR)/docker-compose.ee.self-host.yml
@@ -207,16 +209,20 @@ ee:
 ee-serial:
 	# Build one service image at a time (COMPOSE_BAKE=false prevents BuildKit bake from parallelizing metadata/cred lookups),
 	# then start from the new images. A single `up -d --build` sometimes left containers on old images (2026-10-26).
-	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build server
-	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build worker
-	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build notebook-runner
-	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build client
+	# The running stack is stopped first (its ~2.5 GB goes to the build) and the client's `next build` skips its own
+	# type check (run `tsc` separately): together these kept the build from running out of memory on an 11 GB host.
+	# `heavy` (if present) waits for any other heavy build on this machine instead of running beside it.
+	$(EE) stop
+	$(HEAVY) env COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build server
+	$(HEAVY) env COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build worker
+	$(HEAVY) env COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 $(EE) build notebook-runner
+	$(HEAVY) env COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 NEXT_SKIP_TYPECHECK=1 $(EE) build client
 	$(EE) up -d
 # Lean EE build for low-RAM hosts / VPS: slim Python flavor (no Prophet/Presidio/FFmpeg), serial build.
 ee-slim:
 	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build server
 	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build worker
-	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build client
+	COMPOSE_BAKE=false COMPOSE_PARALLEL_LIMIT=1 SERVER_FLAVOR=slim SERVER_WITH_FFMPEG=false NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 NEXT_SKIP_TYPECHECK=1 $(EE) build client
 	$(EE) up -d
 # Rebuild/restart the Code Mode + scheduled notebook runner (Pyodide/Deno).
 ee-notebooks:
@@ -228,7 +234,7 @@ ee-build-server:
 ee-build-client:
 	COMPOSE_PARALLEL_LIMIT=1 $(EE) build client
 ee-client-light:
-	COMPOSE_PARALLEL_LIMIT=1 NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 $(EE) build client
+	COMPOSE_PARALLEL_LIMIT=1 NEXT_BUILD_CPUS=1 NEXT_BUILD_MAX_OLD_SPACE_SIZE=3072 NEXT_SKIP_TYPECHECK=1 $(EE) build client
 	$(EE) up -d --no-deps client
 ee-down:
 	$(EE) down
@@ -257,7 +263,7 @@ ee-connect-down:
 # asked for -- see docker-compose.ee.yml / .env.ee.example for wiring.
 ee-ollama:
 	$(EE) --profile ollama up -d ollama
-# Rebuild/restart only the voice transcription service (Whisper on CPU; opt-in profile "voice").
+# Rebuild/restart only the voice transcription service (TinyASR on CPU; opt-in profile "voice").
 ee-voice:
 	$(EE) --profile voice up -d --build whisper
 ee-restart:

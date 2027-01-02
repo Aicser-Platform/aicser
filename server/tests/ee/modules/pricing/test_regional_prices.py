@@ -11,9 +11,11 @@ from ee.modules.pricing import regional as R
 
 
 def test_cambodia_pays_the_catalog_and_the_rest_are_aligned_to_it():
-    assert R.for_country("kh") == {"country": "KH", "tier": "lower_middle", "discount_pct": 40, "factor": 1.0}
+    assert R.for_country("kh") == {"country": "KH", "tier": "lower_middle", "discount_pct": 40, "factor": 1.0,
+                                   "source": "organization"}
     assert R.for_country("TH")["factor"] == 1.25  # $18 -> $22.50
-    assert R.for_country("SG") == {"country": "SG", "tier": "high", "discount_pct": 0, "factor": 1.666667}
+    assert R.for_country("SG") == {"country": "SG", "tier": "high", "discount_pct": 0, "factor": 1.666667,
+                                   "source": "organization"}
     assert R.apply(18, R.for_country("US")["factor"]) == Decimal("30.00")
     assert R.apply(6, R.for_country("US")["factor"]) == Decimal("10.00")
     assert R.apply(6, R.for_country("MY")["factor"]) == Decimal("7.50")
@@ -108,3 +110,23 @@ async def test_a_khqr_payment_is_checked_against_the_regional_price_it_was_quote
     legacy = {**payment, "amount": str(catalog), "metadata": {**payment["metadata"], "regional_factor": None}}
     with pytest.raises(RuntimeError, match="stop after the amount check"):
         await K.apply_khqr_payment(_Db(), legacy)
+
+
+def test_signed_out_visitors_see_the_price_they_will_be_charged():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from src.modules.pricing.router import router
+
+    app = FastAPI()
+    app.include_router(router)
+    client = TestClient(app)
+    us = client.get("/pricing/regional-prices", params={"country": "us"}).json()
+    assert us["members"]["ai"] == {"monthly": 30.0, "yearly": 300.0}
+    assert us["members"]["platform"]["monthly"] == 10.0 and us["team_min_members"] == 3
+    assert [p["id"] for p in us["credit_packs"]] == ["s", "m", "l", "xl"]
+    kh = client.get("/pricing/regional-prices", headers={"x-vercel-ip-country": "KH"}).json()
+    assert kh["members"]["ai"]["monthly"] == 18.0 and kh["region"]["source"] == "location"
+    th = client.get("/pricing/regional-prices", params={"tz": "Asia/Bangkok"}).json()
+    assert th["members"]["ai"]["monthly"] == 22.5
+    unknown = client.get("/pricing/regional-prices").json()
+    assert unknown["region"]["source"] == "default" and unknown["members"]["ai"]["monthly"] == 30.0

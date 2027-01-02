@@ -18,6 +18,7 @@ import { useHeaderStore } from '@/stores/useHeaderStore';
 import { asDynamicModule } from '@/utils/asDynamicModule';
 import { UserMenu } from './UserMenu';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { WorkTray } from './WorkTray';
 import { isEnterpriseEdition, useNavLinkAllowed, useSelectedNavKey } from './useNavItems';
 import {
   DropdownMenu,
@@ -219,6 +220,7 @@ export function AppHeader({
             </>
           ) : null}
         </Button>
+        <WorkTray />
         <NewMenu
           onConnect={onOpenDataSourceModal}
           connectLabel={connectLabel}

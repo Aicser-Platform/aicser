@@ -113,6 +113,7 @@ import {
   type VariantOption,
 } from './storefrontLib';
 import { useTelegramColorScheme } from './useTelegramColorScheme';
+import { plainError } from '@/lib/ui/plainError';
 
 // Public API of this module, kept for existing importers.
 export { cartKey, formatMoney } from './storefrontLib';
@@ -261,7 +262,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
       })
       .catch((e) => {
         if (!active) return;
-        setError(e instanceof Error ? e.message : t('not_found'));
+        setError(plainError(e, t('not_found')));
         setLoading(false);
       });
 
@@ -687,7 +688,7 @@ export function StorefrontMiniApp({ code }: { code: string }) {
       if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
       hapticNotify('success');
     } catch (err) {
-      setCheckoutError(err instanceof Error ? err.message : t('order_failed'));
+      setCheckoutError(plainError(err, t('order_failed')));
       hapticNotify('error');
     } finally {
       setSubmitting(false);

@@ -37,6 +37,7 @@ import {
   resolveSheetWriteAnchor,
   shapedChartToGrid,
 } from './sheetInsertAnchor';
+import { plainError } from '@/lib/ui/plainError';
 
 export type AnalyzeTab = 'pivot' | 'chart';
 
@@ -191,7 +192,7 @@ export function SheetAnalyzePanel({
       await onRefreshRange(boundRange);
       message.success(t('refresh_all'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('analyze_refresh_failed'));
+      message.error(plainError(err, t('analyze_refresh_failed')));
     } finally {
       setRefreshing(false);
     }
@@ -339,7 +340,7 @@ export function SheetAnalyzePanel({
       });
       message.success(t('pivot_inserted'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('pivot_insert_failed'));
+      message.error(plainError(err, t('pivot_insert_failed')));
     }
   };
 
@@ -392,7 +393,7 @@ export function SheetAnalyzePanel({
       });
       message.success(t('chart_inserted'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('chart_insert_failed'));
+      message.error(plainError(err, t('chart_insert_failed')));
     }
   };
 

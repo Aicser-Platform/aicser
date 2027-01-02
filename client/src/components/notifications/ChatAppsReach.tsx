@@ -9,6 +9,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Switch } from '@/components/aicser-ui/switch';
 import { fetchApi } from '@/utils/api';
 import { notify } from '@/lib/ui/notify';
+import { plainError } from '@/lib/ui/plainError';
 
 type Reach = { linked: string[]; on: string[]; chosen: string[] | null };
 const NAMES: Record<string, string> = { telegram: 'Telegram', slack: 'Slack', teams: 'Microsoft Teams', whatsapp: 'WhatsApp' };
@@ -23,7 +24,7 @@ export function ChatAppsReach() {
   const [link, setLink] = useState<Link | null>(null);
   if (!q.data) return null;
   const getLink = async () => {
-    try { setLink(await fetchApi<Link>('api/messaging/me/link', { method: 'POST' })); } catch (e) { notify.error(e instanceof Error ? e.message : String(e)); }
+    try { setLink(await fetchApi<Link>('api/messaging/me/link', { method: 'POST' })); } catch (e) { notify.error(plainError(e)); }
   };
   const { linked, on } = q.data;
   const set = async (app: string, enabled: boolean) => {

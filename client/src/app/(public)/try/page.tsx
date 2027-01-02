@@ -10,6 +10,7 @@ import { AicserUi } from '@/components/aicser-ui/scope';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { clearIntentionalLogout } from '@/auth/logoutBarrier';
 import { clearCeBearerToken } from '@/auth/ce/bearerToken';
+import { signedInAccount } from '@/lib/trySession';
 import { resetWorkspaceScope } from '@/utils/resetWorkspaceScope';
 import { openAuthModal } from '@/components/auth/AuthModal';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
@@ -90,7 +91,16 @@ export default function TryPage() {
 
   useEffect(() => {
     setRefCode(visitRefCode());
-    call<SandboxConfig>('config').then(setConfig).catch(() => setConfig(null));
+    let live = true;
+    void signedInAccount().then((account) => {
+      if (!live) return;
+      // Already signed in: their own workspace, untouched (a trial would replace the session with a guest's).
+      if (account) window.location.replace('/');
+      else call<SandboxConfig>('config').then(setConfig).catch(() => setConfig(null));
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   useEffect(() => {

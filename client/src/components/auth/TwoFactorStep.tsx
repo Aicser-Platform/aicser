@@ -9,6 +9,7 @@ import { Field, FieldError, FieldLabel } from '@/components/aicser-ui/field';
 import { Input } from '@/components/aicser-ui/input';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { clearPendingTwoFactor, verifyTwoFactor } from '@/auth/twoFactor';
+import { plainError } from '@/lib/ui/plainError';
 
 /** Sign-in's second step: the authenticator code, or a backup code. */
 export function TwoFactorStep({ loginToken, onDone, onCancel }: { loginToken: string; onDone: () => void; onCancel: () => void }) {
@@ -32,7 +33,7 @@ export function TwoFactorStep({ loginToken, onDone, onCancel }: { loginToken: st
       await verifyTwoFactor(loginToken, useBackup ? { backup_code: next } : { code: next });
       onDone();
     } catch (e) {
-      const detail = e instanceof Error ? e.message : '';
+      const detail = plainError(e, '');
       // An expired or used-up attempt can't be retried here.
       if (/expired|too many/i.test(detail)) {
         clearPendingTwoFactor();

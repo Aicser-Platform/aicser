@@ -70,6 +70,7 @@ import { useLiveRoom } from '@/hooks/useLiveRoom';
 import type { LiveRoom } from '@/lib/live/room';
 import { LivePeers } from '@/components/live/LivePeers';
 import { useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 const LIVE_LOCAL = Symbol('this tab');
 
@@ -259,7 +260,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setLoadError(null);
       redraw();
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : t('load_failed'));
+      setLoadError(plainError(err, t('load_failed')));
     }
   }, [workbookId, redraw, t]);
 
@@ -424,7 +425,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       await workbookService.restore(wb.id);
       setSaveState('dirty');
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -439,7 +440,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setSaveState('saved');
       router.replace(`/sheets/${copy.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   }, [wb, message, projectId, router, t]);
 
@@ -477,7 +478,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       }
       return next;
     } catch (err) {
-      if (!quiet) message.error(err instanceof Error ? err.message : t('query_failed'));
+      if (!quiet) message.error(err instanceof Error ? err.message : t('query_failed')); // the query's own error
       return null;
     } finally {
       setRefreshing((prev) => { const n = new Set(prev); n.delete(r.id); return n; });
@@ -598,7 +599,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('export_failed'));
+      message.error(plainError(err, t('export_failed')));
     }
   };
 
@@ -626,7 +627,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const res = await workbookService.putSettings(wb.id, { analyze_bindings: next });
       setWbSettings(res.settings);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -645,7 +646,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const res = await workbookService.putSettings(wb.id, { visual_embeds: next });
       setWbSettings(res.settings);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   }, [wb, message, t]);
 
@@ -671,7 +672,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       await ensureWorkbookDataSource();
       message.success(t('ai_sync_success'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('ai_sync_failed'));
+      message.error(plainError(err, t('ai_sync_failed')));
     } finally {
       setSyncingAi(false);
     }
@@ -683,7 +684,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       const id = await ensureWorkbookDataSource();
       router.push(`/pipelines/new?sourceId=${encodeURIComponent(id)}&fresh=1`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('pipeline_automate_failed'));
+      message.error(plainError(err, t('pipeline_automate_failed')));
     } finally {
       setSyncingAi(false);
     }
@@ -697,7 +698,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       setWb({ ...wb, visibility });
       message.success(visibility === 'private' ? t('shared_private') : visibility === 'project_edit' ? t('shared_project_edit') : t('shared_project'));
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('save_error'));
+      message.error(plainError(err, t('save_error')));
     }
   };
 
@@ -848,7 +849,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
       fn(model, a);
       redraw();
     } catch (e) {
-      message.info(e instanceof Error ? e.message : String(e));
+      message.info(plainError(e));
     }
   };
   const insertImage = () => {
@@ -859,7 +860,7 @@ export function WorkbookEditor({ workbookId }: { workbookId: string }) {
         const embed: WorkbookVisualEmbed = { id: newVisualEmbedId(), kind: 'image', sheet_index: a.sheet, row: a.row, column: a.column, width: 320, height: 200, payload: { src: image.dataUrl, alt: image.name } };
         void persistVisualEmbeds([...visualEmbeds, embed]);
       })
-      .catch((e: unknown) => message.info(e instanceof Error ? e.message : String(e)));
+      .catch((e: unknown) => message.info(plainError(e)));
   };
   /** The block the person is in, for the data tools. */
   const openData = (kind: 'sort' | 'filter' | 'find' | 'split') => () => {

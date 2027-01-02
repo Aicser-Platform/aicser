@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { OrgFontsLoader } from '@/hooks/useOrgFonts';
 import { AuthModal } from '@/components/auth/AuthModal';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { isStaleApp, reloadForNewVersion } from '@/lib/ui/recover';
 import { useAuthStore } from '@/stores/useAuthStore';
 import ClientDebugOverlay from '@/components/DevTools/ClientDebugOverlay';
 import { Toaster } from '@/components/aicser-ui/sonner';
@@ -50,36 +51,15 @@ function AuthInitializer() {
   return null;
 }
 
+/** A newer version was published while this tab was open (its old scripts are gone): reload once to pick it up. */
 function ChunkLoadRecovery() {
   useEffect(() => {
-    const reloadKey = 'aicser-chunk-reload';
-    const shouldReload = (message: string) =>
-      message.includes('ChunkLoadError') ||
-      message.includes('Loading chunk') ||
-      (message.includes('SyntaxError') && message.includes('_next/static'));
-
-    const reloadOnce = () => {
-      if (sessionStorage.getItem(reloadKey)) {
-        return;
-      }
-      sessionStorage.setItem(reloadKey, '1');
-      window.location.reload();
-    };
-
     const onError = (event: ErrorEvent) => {
-      const message = event.message || '';
-      if (shouldReload(message)) {
-        reloadOnce();
-      }
+      if (isStaleApp(event.error ?? event.message)) reloadForNewVersion();
     };
-
     const onRejection = (event: PromiseRejectionEvent) => {
-      const message = String(event.reason?.message ?? event.reason ?? '');
-      if (shouldReload(message)) {
-        reloadOnce();
-      }
+      if (isStaleApp(event.reason)) reloadForNewVersion();
     };
-
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
     return () => {

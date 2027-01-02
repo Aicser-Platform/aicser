@@ -96,7 +96,9 @@ _POSTGRES = {"postgres", "postgresql", "supabase", "neon", "alloydb", "cockroach
 
 def passthrough_enabled(data_source: Mapping[str, Any]) -> bool:
     cfg = data_source.get("connection_config") or data_source.get("config") or {}
-    return bool((cfg if isinstance(cfg, Mapping) else {}).get("identity_passthrough"))
+    cfg = cfg if isinstance(cfg, Mapping) else {}
+    # An app's reporting source always says who is asking: its views keep each person to their own records.
+    return bool(cfg.get("identity_passthrough") or cfg.get("app_id"))
 
 
 def apply_session_identity(conn: Any, db_type: Optional[str]) -> Optional[str]:

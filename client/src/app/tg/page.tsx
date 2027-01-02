@@ -12,6 +12,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { fetchApi } from '@/utils/api';
 import { setCeBearerToken } from '@/auth/ce/bearerToken';
 import { getInitData, waitForTelegramSdk } from '@/components/storefront/storefrontLib';
+import { plainError } from '@/lib/ui/plainError';
 
 export default function TelegramEntry() {
   const t = useTranslations('shop');
@@ -27,12 +28,19 @@ export default function TelegramEntry() {
         setProblem(t('tg_outside'));
         return;
       }
-      await fetchApi<{ access_token: string }>('/v1/telegram/login', { method: 'POST', body: JSON.stringify({ init_data: data }) })
+      await fetchApi<{ access_token?: string; link_needed?: boolean; ticket?: string }>('/v1/telegram/login', {
+        method: 'POST',
+        body: JSON.stringify({ init_data: data }),
+      })
         .then((r) => {
+          if (r.link_needed && r.ticket) {
+            window.location.replace(`/telegram-link?${new URLSearchParams({ ticket: r.ticket, next: '/shop' }).toString()}`);
+            return;
+          }
           if (r.access_token) setCeBearerToken(r.access_token);
           window.location.replace('/shop');
         })
-        .catch((e) => setProblem(e instanceof Error ? e.message : t('tg_failed')));
+        .catch((e) => setProblem(plainError(e, t('tg_failed'))));
     })();
     return () => {
       active = false;

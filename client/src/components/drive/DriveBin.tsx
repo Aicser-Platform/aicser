@@ -10,8 +10,9 @@ import { Skeleton } from '@/components/aicser-ui/skeleton';
 import { filesService } from '@/services/filesService';
 import { folderService } from '@/services/folderService';
 import { Section } from './FileViews';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : '');
 
 /**

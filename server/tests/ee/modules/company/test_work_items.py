@@ -37,3 +37,18 @@ def test_a_project_task_moves_by_its_own_status_choices():
                           app="Projects", entity="tasks", title_field="title", status_field="status",
                           choices=["To do", "In progress", "In review", "Blocked", "Done"], due_field="due_date", who="me@x")
     assert item["column"] == "doing" and item["overdue"] and set(item["moves"]) == {"todo", "waiting", "review", "done"}
+
+
+def test_whoever_gave_or_decides_may_edit_and_cancel_while_open():
+    assert WI.assignment_can(_a(created_by="me"), "me", False) == {"edit": True, "cancel": True}
+    assert WI.assignment_can(_a(status="doing"), "me", True) == {"edit": False, "cancel": True}
+    assert WI.assignment_can(_a(created_by="other"), "me", False) == {"edit": False, "cancel": False}
+    assert WI.assignment_can(_a(status="done"), "me", True) == {"edit": False, "cancel": False}
+    assert WI.assignment_item(_a(status="cancelled"), "me", True, []) is None
+
+
+def test_a_finished_conversation_is_not_work_on_the_board():
+    run = {"id": "r1", "title": "What were sales?", "agent": None, "person": "Ana", "at": "2099-01-01T00:00:00+00:00"}
+    assert WI.run_item({**run, "status": "completed"}) is None
+    assert WI.run_item({**run, "status": "running"})["column"] == "doing"
+    assert WI.run_item({**run, "status": "failed"})["column"] == "waiting"

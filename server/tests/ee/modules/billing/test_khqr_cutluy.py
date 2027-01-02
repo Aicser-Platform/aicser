@@ -88,7 +88,8 @@ def test_signature_accepts_millisecond_timestamp():
 def test_plan_price_only_for_self_serve_plans():
     assert prov.plan_price("pro", "monthly") == Decimal("18.00")
     assert prov.plan_price("pro", "monthly", ai_seats=0, platform_seats=1) == Decimal("6.00")
-    assert prov.plan_price("team", "yearly", ai_seats=3, platform_seats=0) == Decimal("900.00")
+    assert prov.plan_price("team", "yearly", ai_seats=3, platform_seats=0) == Decimal("540.00")
+    assert prov.plan_price("team", "monthly", ai_seats=1, platform_seats=2) == Decimal("30.00")
     assert prov.plan_price("enterprise", "monthly") is None
     assert prov.plan_price("free", "monthly") is None
     assert prov.plan_price("pro", "weekly") is None
@@ -203,3 +204,44 @@ def test_webhook_completed_refetches_payment_and_applies(client):
     assert res.status_code == 200
     get_payment.assert_awaited_once_with("p1")
     assert apply.await_args.args[1]["id"] == "p1"
+
+
+# ── buy us a coffee ──────────────────────────────────────────────────────────
+
+def test_coffee_checkout_takes_a_chosen_amount_and_only_within_limits(client):
+    create = AsyncMock(return_value={"id": "c1", "checkout_url": "https://cutluy.com/pay/c1", "amount": "10.00"})
+    with patch.object(CutLuyService, "create_payment", new=create), \
+         patch("src.shared.abuse.allow", return_value=True):
+        ok = client.post("/khqr/coffee/checkout", json={"amount": 10})
+        own = client.post("/khqr/coffee/checkout", json={"amount": 7.456})
+        low = client.post("/khqr/coffee/checkout", json={"amount": 0.5})
+        high = client.post("/khqr/coffee/checkout", json={"amount": 501})
+    assert ok.status_code == 200 and ok.json()["checkout_url"] == "https://cutluy.com/pay/c1"
+    assert create.await_args_list[0].kwargs["amount"] == 10.0
+    assert create.await_args_list[0].kwargs["metadata"] == {"kind": "coffee"}
+    assert own.status_code == 200 and create.await_args_list[1].kwargs["amount"] == 7.46
+    assert low.status_code == 400 and high.status_code == 400 and create.await_count == 2
+
+
+def test_coffee_checkout_is_rate_limited(client):
+    with patch("src.shared.abuse.allow", return_value=False):
+        assert client.post("/khqr/coffee/checkout", json={"amount": 5}).status_code == 429
+
+
+def test_coffee_status_shows_only_coffee_payments(client):
+    coffee = AsyncMock(return_value=_payment(id="c1", metadata={"kind": "coffee"}))
+    plan = AsyncMock(return_value=_payment(id="p1"))
+    with patch.object(CutLuyService, "get_payment", new=coffee):
+        res = client.get("/khqr/coffee/payments/c1")
+    assert res.status_code == 200 and res.json() == {"success": True, "payment_id": "c1", "status": "paid"}
+    with patch.object(CutLuyService, "get_payment", new=plan):
+        assert client.get("/khqr/coffee/payments/p1").status_code == 404  # a plan payment stays private
+
+
+@pytest.mark.asyncio
+async def test_a_paid_coffee_provisions_nothing():
+    db = AsyncMock()
+    got = await prov.apply_khqr_payment(db, _payment(metadata={"kind": "coffee"}, amount="5.00"))
+    assert got == {"applied": True, "kind": "coffee"}
+    db.commit.assert_not_awaited()
+    db.add.assert_not_called()

@@ -13,6 +13,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { notify } from '@/lib/ui/notify';
 import { describeRule, ruleFromLegacy, type ScheduleRule } from '@/lib/schedule/rule';
 import { SchedulePicker } from './SchedulePicker';
+import { plainError } from '@/lib/ui/plainError';
 
 type Saved = { rule?: ScheduleRule | null; word?: string | null };
 const OFF = ['off', 'manual', ''];
@@ -91,7 +92,7 @@ function Editor({ start, kind, subjectId, onSave, onClose, saveLabel, cancelLabe
       await onSave(rule);
       onClose();
     } catch (e) {
-      notify.error(e instanceof Error ? e.message : String(e));
+      notify.error(plainError(e));
     } finally {
       setBusy(false);
     }

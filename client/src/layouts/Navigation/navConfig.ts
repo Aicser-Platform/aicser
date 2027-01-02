@@ -15,11 +15,11 @@ export const ROUTE_OPEN_KEYS: Record<string, string[]> = {
   '/catalog': ['sec-data'],
   '/semantic-layer': ['sec-data'],
   '/master-data': ['sec-data'],
-  '/apps': ['sec-work'],
-  '/agent': ['sec-work'],
-  '/agents': ['sec-work'],
-  '/company': ['sec-work'],
-  '/alerts': ['sec-work'],
+  '/apps': ['sec-automate'],
+  '/agent': ['sec-automate'],
+  '/agents': ['sec-automate'],
+  '/alerts': ['sec-automate'],
+  '/dashboards': ['sec-analyze'],
 };
 
 export const NAV_ROUTES: Record<string, string> = {
@@ -72,26 +72,29 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
   'chart-designer': 'chart_designer',
   alerts: 'alerts',
   drive: 'drive',
-  'sec-analyze': 'cat_build',
-  'query-editor': 'query_editor',
+  'sec-home': 'cat_home',
+  'sec-ask': 'cat_ask',
+  'sec-analyze': 'cat_analyze',
+  'sec-automate': 'cat_automate',
+  'sec-apps': 'cat_apps',
+  'query-editor': 'query',
   notebooks: 'notebooks',
   sheets: 'sheets',
   docs: 'docs',
   slides: 'slides',
   board: 'board',
   spatial: 'spatial',
-  'sec-work': 'cat_work',
-  models: 'models',
+  models: 'predict',
   'ai-decisions': 'ai_decisions',
   'sec-data': 'cat_data',
-  data: 'data',
-  apps: 'apps',
+  data: 'connect',
+  apps: 'mini_systems',
   drives: 'drives',
   knowledge: 'knowledge_libraries',
   warehouse: 'warehouse',
   pipelines: 'pipelines',
   prepare: 'prepare',
-  catalog: 'catalog',
+  catalog: 'manage',
   'semantic-layer': 'semantic_layer',
   settings: 'settings',
   billing: 'billing',
@@ -106,11 +109,10 @@ export const NAV_PARENT_GROUP: Record<string, string> = {
   spatial: 'sec-analyze',
   models: 'sec-analyze',
   'ai-decisions': 'sec-analyze',
-  apps: 'sec-work',
-  agent: 'sec-work',
-  agents: 'sec-work',
-  company: 'sec-work',
-  alerts: 'sec-work',
+  apps: 'sec-automate',
+  agent: 'sec-automate',
+  agents: 'sec-automate',
+  alerts: 'sec-automate',
   data: 'sec-data',
   knowledge: 'sec-data',
   warehouse: 'sec-data',
@@ -152,9 +154,12 @@ export const NAV_HINT_KEYS: Record<string, string> = {
   prepare: 'hint_prepare',
   catalog: 'hint_catalog',
   'semantic-layer': 'hint_semantic_layer',
+  'sec-home': 'hint_home',
+  'sec-ask': 'hint_ask_home',
   'sec-analyze': 'hint_analyze',
   'sec-data': 'hint_my_data',
-  'sec-work': 'hint_work',
+  'sec-automate': 'hint_automate',
+  'sec-apps': 'hint_apps',
 };
 
 export interface NavLinkDef {
@@ -191,31 +196,24 @@ export function flattenNavLinks(items: NavItemDef[]): NavLinkDef[] {
 
 /** Maps (/spatial) is switched off until it's ready; NEXT_PUBLIC_FEATURE_MAPS=true brings it back. */
 export const MAPS_ENABLED = process.env.NEXT_PUBLIC_FEATURE_MAPS === 'true';
-const analyzeTools = (): string[] => ['chart-designer', 'query-editor', 'notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
+const codeTools = (): string[] => ['notebooks', ...(MAPS_ENABLED ? ['spatial'] : [])];
 
 const link = (key: string): NavLinkDef => ({ key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
-const top = (key: string): NavItemDef => ({ kind: 'link', ...link(key) });
+const top = (key: string): NavItemDef => ({ kind: 'link', key, labelKey: NAV_LABEL_KEYS[key], href: NAV_ROUTES[key] });
 const section = (key: string, children: string[]): NavItemDef => ({
   kind: 'section', key, labelKey: NAV_LABEL_KEYS[key], children: children.map(link),
 });
 
 export function buildEnterpriseSidebarItems(showAiNav: boolean): NavItemDef[] {
-  // Three sections under the everyday pages, by who opens them:
-  // 1. every day — ask, what waits for me, files (Docs, Sheets, Slides and Board open from Drive), dashboards,
-  //    what the team shared;
-  // 2. Work — the company, its records, and the AI team (assistants, automations and alerts as its tabs);
-  // 3. Build — charts, SQL, notebooks and Predictions (models, segments and AI decisions as its tabs);
-  // 4. Data — in setup order: connect → prepare (pipelines as a tab) → find (semantic models as Metrics).
-  // Pages hosted as a tab keep an entry of their own only for people without the host (NAV_HOSTS).
+  // Everyday pages on their own first (Ask, My work, Company, Shared insights, then Drive with Docs, Sheets, Slides and
+  // Board inside; no heading over them), then three homes in this order: Automate (the AI team, whose tabs hold
+  // workflows and alerts, and mini systems), Analyze (dashboards, charts, SQL then notebooks, predictions) and Data
+  // (connect, prepare, manage); Settings in the footer (docs/STRATEGY.md in the desktop repo). Pages hosted as a tab
+  // keep an entry of their own only for people without the host (NAV_HOSTS).
   return [
-    ...(showAiNav ? [top('chat')] : []),
-    top('work'),
-    top('drive'),
-    top('dashboards'),
-    top('feed'),
-    top('channels'),
-    section('sec-work', [...(showAiNav ? ['company'] : []), 'apps', ...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : [])]),
-    section('sec-analyze', [...analyzeTools(), 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
+    ...[...(showAiNav ? ['chat'] : []), 'work', ...(showAiNav ? ['company'] : []), 'feed', 'drive', 'channels'].map(top),
+    section('sec-automate', [...(showAiNav ? ['agent'] : []), 'alerts', ...(showAiNav ? ['agents'] : []), 'apps']),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', ...codeTools(), 'models', ...(showAiNav ? ['ai-decisions'] : [])]),
     section('sec-data', ['data', 'prepare', 'pipelines', 'semantic-layer', 'catalog']),
   ];
 }
@@ -350,7 +348,7 @@ function collapseNavDividers(items: NavItemDef[]): NavItemDef[] {
  * who don't have Ask (no AI permission, AI off, or Ask turned off in Settings › Menu), so nothing is listed twice.
  */
 export function channelsInsideAsk(items: NavItemDef[]): boolean {
-  return items.some((i) => i.kind === 'link' && i.key === 'chat');
+  return listedKeys(items).has('chat');
 }
 
 /** Alerts are listed (and filtered) inside Automations; the page opens from there. Its own entry is for people who
@@ -403,7 +401,11 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
     const children = item.children.filter((child) => linkAllowed(child.key, access));
     if (children.length) out.push({ ...item, children });
   }
-  let merged = channelsInsideAsk(out) ? out.filter((i) => !(i.kind === 'link' && i.key === 'channels')) : out;
+  let merged = channelsInsideAsk(out)
+    ? out
+        .filter((i) => !(i.kind === 'link' && i.key === 'channels'))
+        .map((i) => (i.kind === 'section' ? { ...i, children: i.children.filter((c) => c.key !== 'channels') } : i))
+    : out;
   const listed = listedKeys(merged);
   const hosted = (key: string) => Boolean(NAV_HOSTS[key]) && listed.has(NAV_HOSTS[key]);
   merged = merged
@@ -415,10 +417,9 @@ export function filterSidebarItems(items: NavItemDef[], access?: NavAccess): Nav
 
 export function buildCommunitySidebarItems(): NavItemDef[] {
   return [
-    top('dashboards'),
     top('feed'),
     top('drive'),
-    section('sec-analyze', analyzeTools()),
+    section('sec-analyze', ['dashboards', 'chart-designer', 'query-editor', ...codeTools()]),
     section('sec-data', ['data', 'prepare']),
   ];
 }
@@ -427,10 +428,8 @@ export function buildCommunitySidebarItems(): NavItemDef[] {
  * view, data plumbing for everyone but those who connect data or run the organization.
  * Their own folding choices then win (remembered per browser). */
 export function defaultFoldedSections(access: { canBuild: boolean; canManageData: boolean }): string[] {
-  return [
-    ...(access.canBuild ? [] : ['sec-analyze']),
-    ...(access.canManageData ? [] : ['sec-data']),
-  ];
+  // Data plumbing stays folded for people who don't connect data; every other home starts open.
+  return [...(access.canManageData ? [] : ['sec-data'])];
 }
 
 export function openKeysForPathname(pathname: string | null): string[] {

@@ -150,8 +150,9 @@ import { addSignaturePlace, fieldsOf, insertField, newFieldId, today, withFieldT
 import { LivePeers } from '@/components/live/LivePeers';
 import { liveCaret, liveUser } from '@/components/live/carets';
 import { UiText, useUiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
-const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+const message = (error: unknown) => (plainError(error));
 
 const FONT_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
 const DEFAULT_FONT_SIZE = 11;
@@ -200,7 +201,7 @@ export function DocumentEditor({ documentId }: Readonly<{ documentId: string }>)
   if (item.state.status === 'error') {
     return (
       <div role="alert" className="flex flex-col items-start gap-2 p-6 text-sm">
-        <UiText s="The document could not be opened:" /> {item.state.error.message}
+        <UiText s="The document could not be opened:" /> {plainError(item.state.error)}
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={item.reload}>
             <UiText s="Retry" />

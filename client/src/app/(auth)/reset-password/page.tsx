@@ -18,6 +18,7 @@ import { Input } from '@/components/aicser-ui/input';
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { UiText } from '@/lib/i18n/uiText';
+import { plainError } from '@/lib/ui/plainError';
 
 export const dynamic = 'force-dynamic';
 
@@ -124,7 +125,7 @@ export default function ResetPasswordPage() {
         setMessage(data.message || t('reset_password_success'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('reset_password_failed'));
+      setError(plainError(err, t('reset_password_failed')));
     } finally {
       setLoading(false);
     }

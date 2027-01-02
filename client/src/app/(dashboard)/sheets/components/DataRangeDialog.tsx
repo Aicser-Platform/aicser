@@ -19,6 +19,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/aicser-ui/native-
 import { Segmented } from '@/components/aicser-ui/segmented';
 import { Spinner } from '@/components/aicser-ui/spinner';
 import { Textarea } from '@/components/aicser-ui/textarea';
+import { plainError } from '@/lib/ui/plainError';
 
 export type RangeRequest = { dataSourceId: string; sourceName: string; sql: string; name: string };
 
@@ -103,7 +104,7 @@ export function DataRangeDialog({
       setMode('sql');
       if (!name) setName(prompt.trim().slice(0, 80));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('ai_failed'));
+      setError(plainError(err, t('ai_failed')));
     } finally {
       setBusy(false);
     }
@@ -125,7 +126,7 @@ export function DataRangeDialog({
         name: name.trim() || (mode === 'table' && table ? table : mode === 'metric' && metric ? [metric, ...dims].join(' by ') : t('range_default_name')),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('query_failed'));
+      setError(err instanceof Error ? err.message : t('query_failed')); // the query's own error, for the person who wrote it
       setBusy(false);
     }
   };

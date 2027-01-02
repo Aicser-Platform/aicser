@@ -22,6 +22,13 @@ ROUTES = {
     "authentication.two_factor_enroll_start": hidden(_SIGNIN),
     "authentication.two_factor_enroll_confirm": hidden(_SIGNIN),
     "authentication.two_factor_disable": hidden(_SIGNIN), "authentication.token_exchange": hidden(_SIGNIN),
+    "authentication.password_check": hidden(_SIGNIN), "authentication.desktop_handoff": hidden(_SIGNIN),
+    "authentication.desktop_handoff_redeem": hidden(_SIGNIN),
+    **{f"authentication.passkeys_{n}": hidden(_SIGNIN) for n in ("list", "register_options", "register_verify", "rename",
+                                                                  "remove", "login_options", "login_verify")},
+    **{f"authentication.{n}": hidden(_SIGNIN) for n in (
+        "sign_in_methods", "sign_in_methods_drop_telegram", "sign_in_methods_unlink",
+        "merge_start", "merge_preview", "merge_confirm")},
     "authentication.rbac.health_check": hidden("Health probe."),
     "authentication.rbac.list_permissions": hidden(_ROLES), "authentication.rbac.get_role_permissions": hidden(_ROLES),
     "authentication.rbac.assign_role": hidden(_ROLES), "authentication.rbac.revoke_role": hidden(_ROLES),

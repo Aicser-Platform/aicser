@@ -77,13 +77,13 @@ services:
               count: ${AICSER_AI_GPU_COUNT:-1}
               capabilities: [gpu]
 
-  # AicserAI speech: the stack's speech service (deploy/whisper), built with the Khmer speech model and, optionally,
-  # VoxCPM2 text to speech. `make -C deploy aicser-ai-speech-up` (add AICSER_AI_TTS=1 for voice out).
+  # AicserAI speech: the stack's speech service (deploy/whisper): TinyASR for voice to text and, optionally, VoxCPM2
+  # text to speech. AICSER_AI_KHMER_ASR=Thareah/Tha-ASR builds in a Whisper fine-tune for Khmer instead. `make -C deploy aicser-ai-speech-up` (add AICSER_AI_TTS=1 for voice out).
   whisper:
     build:
       context: ./whisper
       args:
-        KHMER_ASR: ${AICSER_AI_KHMER_ASR:-Thareah/Tha-ASR}
+        KHMER_ASR: ${AICSER_AI_KHMER_ASR:-}
         WITH_TTS: ${AICSER_AI_TTS:-0}
         TORCH_INDEX: ${AICSER_AI_TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
     image: aiser-ee-aicser-ai-speech

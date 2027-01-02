@@ -1,21 +1,23 @@
 /**
- * Voice to text. The browser's own speech service goes first: live words, no cost. Where it is missing
- * (Firefox) or fails (network, VPN), the same button records and our server transcribes
- * (/ai/transcribe: a self-hosted Whisper when configured, so the audio stays on the server), with
- * live words phrase by phrase (segmenter.ts cuts at pauses) and one exact pass over it all when recording stops.
+ * Voice to text. The browser writes the words down itself first: TinyASR in WebAssembly (tinyasr.ts), so no audio
+ * leaves it, phrase by phrase as they are spoken (segmenter.ts cuts at pauses). Its language pack (about 36 MB for
+ * English and Khmer) is downloaded once and kept by the browser. Where that can't run (an old browser, no pack for
+ * the language, the download blocked), the same button records and our server transcribes (/ai/transcribe: a
+ * self-hosted Whisper when configured), with live words phrase by phrase and one exact pass when recording stops.
  *
- * In Chrome that service sends the audio to Google. Installs that must not use it build with
- * NEXT_PUBLIC_VOICE_BROWSER_SPEECH=false, and every recording then goes to our server.
+ * Installs that must not download the packs (from GitHub) build with NEXT_PUBLIC_VOICE_BROWSER_SPEECH=false, and every
+ * recording then goes to our server.
  */
 import { fetchApi } from '@/utils/api';
 import { capturePcm, type PcmCapture } from './pcmCapture';
 import { screenWords } from './screenWords';
 import { PhraseText, Segmenter } from './segmenter';
+import { hasBrowserVoice, prepareBrowserVoice, transcribeInBrowser } from './tinyasr';
 
 const SAMPLE_RATE = 16_000;
 const MAX_SECONDS = 60;
 
-/** The browser's speech service first, unless the install turned it off (its audio goes to the browser vendor). */
+/** The browser's own voice to text first, unless the install turned it off. */
 export const BROWSER_SPEECH_ENABLED = process.env.NEXT_PUBLIC_VOICE_BROWSER_SPEECH !== 'false';
 
 /** Voice cleanup the browser does for free, and one channel: speech models want mono. */
@@ -48,6 +50,8 @@ type Handlers = {
   onError: (reason: 'denied' | 'unavailable' | 'empty') => void;
   /** The recording is on its way to the server. */
   onWorking?: () => void;
+  /** The browser is getting its voice ready the first time (bytes of the language pack so far, of all). */
+  onPreparing?: (done: number, total: number) => void;
 };
 
 function wavFrom(samples: Float32Array): Blob {
@@ -212,88 +216,114 @@ async function recordAndTranscribe(handlers: Handlers): Promise<VoiceSession | n
   return { stop: () => recorder.state === 'recording' && recorder.stop() };
 }
 
-type Recognition = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  start: () => void;
-  stop: () => void;
-  onresult: (event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void;
-  onerror: (event: { error: string }) => void;
-  onend: () => void;
-};
+/**
+ * Records and writes down in the browser (TinyASR): each phrase when it ends, the rest when recording stops. The
+ * samples are kept, so a browser that can't write them down after all hands the whole recording to the server.
+ */
+async function recordInBrowser(handlers: Handlers, server: boolean): Promise<VoiceSession | null> {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    handlers.onError('unavailable');
+    return null;
+  }
+  let stream: MediaStream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_CONSTRAINTS });
+  } catch {
+    handlers.onError('denied');
+    return null;
+  }
+  const words = screenWords();
+  const segmenter = new Segmenter();
+  const phrases = new PhraseText();
+  let written = '';
+  const all: Float32Array[] = [];
+  let heard = 0;
+  let stopped = false;
+  let failed = false;
+  const capture = await capturePcm(stream, (samples) => {
+    if (stopped) return;
+    all.push(samples);
+    heard += samples.length;
+    segmenter.push(samples);
+    if (heard >= MAX_SECONDS * SAMPLE_RATE) void finish();
+  });
+  if (!capture) {
+    stream.getTracks().forEach((track) => track.stop());
+    if (server) return recordAndTranscribe(handlers);
+    handlers.onError('unavailable');
+    return null;
+  }
+  const ready = prepareBrowserVoice(handlers.lang, handlers.onPreparing).then(
+    () => true,
+    () => {
+      failed = true;
+      return false;
+    },
+  );
+  // One phrase at a time, in order: each closed phrase as soon as the pack is ready.
+  let queue = Promise.resolve();
+  const writeDown = (phrase: { index: number; samples: Float32Array }) => {
+    queue = queue.then(async () => {
+      if (failed || !(await ready)) return;
+      try {
+        const text = await transcribeInBrowser(phrase.samples, handlers.lang, words);
+        written = phrases.set(phrase.index, text);
+        if (written) handlers.onText(written);
+      } catch {
+        failed = true;
+      }
+    });
+  };
+  const timer = window.setInterval(() => {
+    for (let phrase = segmenter.next(); phrase; phrase = segmenter.next()) if (phrase.closed) writeDown(phrase);
+  }, 500);
+  const finish = async () => {
+    if (stopped) return;
+    stopped = true;
+    window.clearInterval(timer);
+    capture.stop();
+    stream.getTracks().forEach((track) => track.stop());
+    segmenter.finish();
+    for (let phrase = segmenter.next(); phrase; phrase = segmenter.next()) writeDown(phrase);
+    handlers.onWorking?.();
+    await queue;
+    try {
+      if (failed) {
+        if (!server || !heard) throw new Error('unavailable');
+        const samples = new Float32Array(heard);
+        let at = 0;
+        for (const part of all) {
+          samples.set(part, at);
+          at += part.length;
+        }
+        const body = new FormData();
+        body.append('file', wavFrom(samples), 'voice.wav');
+        if (handlers.lang) body.append('language', handlers.lang);
+        body.append('vocabulary', JSON.stringify(words));
+        const { text } = await fetchApi<{ text: string }>('/ai/transcribe', { method: 'POST', body });
+        if (text?.trim()) handlers.onText(text.trim());
+        else handlers.onError('empty');
+      } else if (!written) {
+        handlers.onError('empty');
+      }
+    } catch {
+      handlers.onError('unavailable');
+    } finally {
+      handlers.onEnd();
+    }
+  };
+  return { stop: () => void finish() };
+}
 
-/** Starts listening, on the browser's service if it's allowed and works, and on ours if not. */
+/** Starts listening: written down in this browser where it can be, else by our server. */
 export async function startVoice(
   handlers: Handlers,
   /** server: false where there's no signed-in person to transcribe for (a published assistant's visitors). */
   opts: { browserSpeech?: boolean; server?: boolean } = {},
 ): Promise<VoiceSession | null> {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
-  const Service = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   const server = opts.server ?? true;
-  const useBrowser = (opts.browserSpeech ?? BROWSER_SPEECH_ENABLED) && Boolean(Service);
-  if (!useBrowser || !Service) {
-    if (server) return recordAndTranscribe(handlers);
-    handlers.onError('unavailable');
-    return null;
-  }
-
-  let active: VoiceSession | null = null;
-  let switched = false;
-  let userStopped = false;
-  let heardAnything = false;
-  const rec = new Service();
-  rec.continuous = true;
-  rec.interimResults = true;
-  rec.lang = handlers.lang;
-  let final = '';
-  const fallbackToServer = () => {
-    if (switched) return;
-    switched = true;
-    if (!server) {
-      handlers.onError('unavailable');
-      handlers.onEnd();
-      return;
-    }
-    void recordAndTranscribe(handlers).then((session) => {
-      active = session;
-      if (!session) handlers.onEnd();
-    });
-  };
-  rec.onresult = (event) => {
-    let interim = '';
-    for (let i = event.resultIndex; i < event.results.length; i += 1) {
-      if (event.results[i].isFinal) final += event.results[i][0].transcript;
-      else interim += event.results[i][0].transcript;
-    }
-    const combined = (final + interim).trim();
-    if (combined) heardAnything = true;
-    handlers.onText(final + interim);
-  };
-  rec.onerror = (event) => {
-    if (event.error === 'no-speech' || event.error === 'aborted') return;
-    if (event.error === 'not-allowed') {
-      handlers.onError('denied');
-      return;
-    }
-    fallbackToServer(); // network, service-not-allowed, language-not-supported: use server STT
-  };
-  rec.onend = () => {
-    // Some Chromium/Linux builds end SpeechRecognition immediately without firing onerror;
-    // if the user didn't stop and nothing was heard, fall back to server recording.
-    if (!switched && !userStopped && !heardAnything && server) {
-      fallbackToServer();
-      return;
-    }
-    if (!switched) handlers.onEnd();
-  };
-  rec.start();
-  return {
-    stop: () => {
-      userStopped = true;
-      if (active) active.stop();
-      else rec.stop();
-    },
-  };
+  if ((opts.browserSpeech ?? BROWSER_SPEECH_ENABLED) && hasBrowserVoice(handlers.lang)) return recordInBrowser(handlers, server);
+  if (server) return recordAndTranscribe(handlers);
+  handlers.onError('unavailable');
+  return null;
 }

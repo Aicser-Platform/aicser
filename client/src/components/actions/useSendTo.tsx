@@ -16,6 +16,8 @@ import {
   type DestinationKind, type ResultPayload,
 } from '@/api/actions';
 import { notify as message } from '@/lib/ui/notify';
+import { startWork } from '@/lib/ui/backgroundWork';
+import { plainError } from '@/lib/ui/plainError';
 
 const MAX_ROWS = 5000;
 
@@ -57,14 +59,12 @@ export function useSendTo() {
       message.warning(t('too_many_rows', { max: MAX_ROWS.toLocaleString() }));
       return;
     }
-    const hide = message.loading(t('sending'), 0);
+    const work = startWork(t('sending'));
     try {
       const res = await sendResult(id, { ...result, link: result.link ?? window.location.href });
-      message.success(t('sent', { destination: res.destination }));
-    } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
-    } finally {
-      hide();
+      work.done(t('sent', { destination: res.destination }));
+    } catch {
+      work.fail(t('send_failed'), () => void send(id, getResult));
     }
   };
 
@@ -123,7 +123,7 @@ export function useSendTo() {
       reset();
       void qc.invalidateQueries({ queryKey: ['actions', 'destinations'] });
     } catch (err) {
-      message.error(err instanceof Error ? err.message : String(err));
+      message.error(plainError(err));
     }
   };
 

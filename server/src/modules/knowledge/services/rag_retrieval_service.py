@@ -53,6 +53,14 @@ class RetrievedChunk:
     document_filename: Optional[str] = None
 
 
+def _with_doc_version(chunk_meta: Any, doc_meta: Any) -> Any:
+    """The document's edition facts (knowledge.versions) ride on each of its passages."""
+    version = (doc_meta or {}).get("version") if isinstance(doc_meta, dict) else None
+    if not version:
+        return chunk_meta
+    return {**(chunk_meta if isinstance(chunk_meta, dict) else {}), "version": version}
+
+
 def _cosine_similarity(a: List[float], b: List[float]) -> float:
     """Cosine similarity between two vectors (0..1). Uses simsimd if available."""
     if not a or not b or len(a) != len(b):
@@ -82,7 +90,8 @@ _STOP_WORDS = {
 # on spaces, so their text is compared by overlapping 3-character pieces instead.
 _UNSPACED = re.compile(r"[\u1780-\u17FF\u19E0-\u19FF\u0E00-\u0E7F\u0E80-\u0EFF\u1000-\u109F\uAA60-\uAA7F"
                        r"\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF]+")
-_CODE = re.compile(r"[a-z]+[-_/]?\d+[a-z0-9-]*|\d{3,}")  # INV-41, PO2025-07, 855012345678
+# INV-41, PO2025-07, 855012345678; each part bounded so a long run of letters can't make matching slow.
+_CODE = re.compile(r"[a-z]{1,24}[-_/]?\d{1,24}[a-z0-9-]{0,32}|\d{3,}")
 
 
 def _terms(text: str) -> Set[str]:
@@ -330,7 +339,7 @@ class RAGRetrievalService:
                     """
                     SELECT dc.id, dc.document_id, dc.content, dc.token_count, dc.metadata,
                            kd.filename,
-                           (dc.embedding_vector <=> CAST(:qvec AS vector)) AS dist
+                           (dc.embedding_vector <=> CAST(:qvec AS vector)) AS dist, kd.metadata
                     FROM document_chunks dc
                     JOIN knowledge_documents kd ON kd.id = dc.document_id
                     WHERE dc.data_source_id = :ds_id
@@ -354,7 +363,7 @@ class RAGRetrievalService:
                         """
                         SELECT dc.id, dc.document_id, dc.content, dc.token_count, dc.metadata,
                                kd.filename,
-                               (dc.embedding_vector <=> CAST(:qvec AS vector)) AS dist
+                               (dc.embedding_vector <=> CAST(:qvec AS vector)) AS dist, kd.metadata
                         FROM document_chunks dc
                         JOIN knowledge_documents kd ON kd.id = dc.document_id
                         WHERE dc.data_source_id = :ds_id
@@ -393,7 +402,8 @@ class RAGRetrievalService:
 
         candidates: List[RetrievedChunk] = []
         for row in rows:
-            chunk_id, document_id, content, token_count, chunk_meta, doc_filename, dist = row
+            chunk_id, document_id, content, token_count, chunk_meta, doc_filename, dist, doc_meta = row
+            chunk_meta = _with_doc_version(chunk_meta, doc_meta)
             score = max(0.0, min(1.0, 1.0 - float(dist or 1.0)))
             kw = _keyword_score(query, content or "")
             final_score = 0.85 * score + 0.15 * kw
@@ -419,7 +429,19 @@ class RAGRetrievalService:
         candidates.sort(key=lambda c: c.score, reverse=True)
         if USE_RAG_RERANK and len(candidates) > top_k:
             candidates = await _rerank_chunks(candidates, query)
-        return candidates[:top_k]
+        return (await self._final_order(candidates, query, data_source_id))[:top_k]
+
+    async def _final_order(self, candidates: List[RetrievedChunk], query: str, data_source_id: str) -> List[RetrievedChunk]:
+        """The text's order fused with the knowledge graph's links and currentness (knowledge.ranking)."""
+        from src.modules.knowledge.ranking import fuse, graph_scores
+
+        try:
+            graph = await graph_scores(self._session, data_source_id, query, sorted({c.document_id for c in candidates}))
+        except Exception as exc:  # noqa: BLE001 - the text's order stands
+            logger.debug("graph scores not read: %s", exc)
+            await self._session.rollback()
+            graph = {}
+        return fuse(candidates, graph)
 
     async def retrieve(
         self,
@@ -468,6 +490,7 @@ class RAGRetrievalService:
                 DocumentChunk.embedding,
                 DocumentChunk.chunk_metadata,
                 KnowledgeDocument.filename,
+                KnowledgeDocument.doc_metadata,
                 KnowledgeDocument.source_acl,
             )
             .join(KnowledgeDocument, DocumentChunk.document_id == KnowledgeDocument.id)
@@ -490,7 +513,8 @@ class RAGRetrievalService:
         # 3. Score each chunk
         scored: List[tuple] = []
         for row in rows:
-            chunk_id, document_id, content, token_count, embedding, chunk_meta, doc_filename = row
+            chunk_id, document_id, content, token_count, embedding, chunk_meta, doc_filename, doc_meta = row
+            chunk_meta = _with_doc_version(chunk_meta, doc_meta)
 
             # Embedding similarity
             emb_score = 0.0
@@ -537,7 +561,7 @@ class RAGRetrievalService:
         # 5. Optional rerank over top candidates
         if USE_RAG_RERANK and len(candidates) > top_k:
             candidates = await _rerank_chunks(candidates, query)
-        return candidates[:top_k]
+        return (await self._final_order(candidates, query, data_source_id))[:top_k]
 
     async def retrieve_multi(
         self,

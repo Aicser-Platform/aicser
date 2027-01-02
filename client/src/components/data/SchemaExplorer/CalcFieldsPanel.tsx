@@ -10,6 +10,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/aicser-ui/tooltip';
 import { CalcFieldBuilderModal } from './CalcFieldBuilderModal';
+import { plainError } from '@/lib/ui/plainError';
 
 type Props = {
   dataSourceId: string;
@@ -58,7 +59,7 @@ export function CalcFieldsPanel({
       await load();
       onChanged?.();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('calc_save_failed'));
+      message.error(plainError(e, t('calc_save_failed')));
     }
   };
 
@@ -68,7 +69,7 @@ export function CalcFieldsPanel({
       await load();
       onChanged?.();
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('calc_delete_failed'));
+      message.error(plainError(e, t('calc_delete_failed')));
     }
   };
 

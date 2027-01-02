@@ -1134,7 +1134,7 @@ async def run_commerce_sweep(ctx: Dict[str, Any]) -> Dict[str, Any]:
 
 async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     """Cron (every minute): incoming webhooks not yet handled, and messages waiting to go out on WhatsApp, Telegram,
-    Messenger and Instagram, with retries; once a day from
+    Messenger, Instagram and email, with retries; new mail in mailboxes on the organization's own server; once a day from
     04:00 UTC, messages older than their account keeps them are deleted and template approvals refreshed (EE)."""
     try:
         from src.modules.messaging.send import deliver_due
@@ -1156,6 +1156,32 @@ async def deliver_messages(ctx: Dict[str, Any]) -> Dict[str, Any]:
     except Exception as exc:  # noqa: BLE001
         logger.exception("deliver_messages: incoming sweep failed: %s", exc)
         out["incoming_error"] = str(exc)
+    # Mailboxes on the organization's own mail server, read once a minute by one worker.
+    from src.shared import abuse as _abuse
+
+    if _abuse.first(f"jobs:mail_poll:{now.strftime('%Y%m%d%H%M')}", 120):
+        try:
+            from src.modules.messaging.adapters.email import poll_all
+
+            out["mail"] = await poll_all()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("deliver_messages: reading mailboxes failed: %s", exc)
+            out["mail_error"] = str(exc)
+    # Approved email campaigns: their next people, within each mailbox's daily limit.
+    try:
+        from src.modules.messaging.mail_campaigns import run_due as campaigns_due
+
+        out["campaign_mail"] = await campaigns_due()
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("deliver_messages: email campaigns failed: %s", exc)
+    # Reminders the accounts switched on (someone waits; no reply to a mail), hourly.
+    if _abuse.first(f"jobs:msg_nudges:{now.strftime('%Y%m%d%H')}", 2 * 3600):
+        try:
+            from src.modules.messaging.nudges import run as nudges
+
+            out["reminders"] = await nudges()
+        except Exception as exc:  # noqa: BLE001
+            logger.exception("deliver_messages: reminders failed: %s", exc)
     # Once a day, on the first run at or after 04:00 UTC (a skipped or slow 04:00 tick no longer loses the day). The
     # claim lives in Redis, shared by every worker; it is given back when the work fails, so the next minute retries.
     if now.hour >= 4:
@@ -1419,6 +1445,12 @@ async def agent_daily_upkeep(ctx: Dict[str, Any]) -> Dict[str, Any]:
         out.update(await measure_due())
     except Exception as exc:  # noqa: BLE001 - the rest of the upkeep already ran
         logger.warning("assignment measurement skipped: %s", exc)
+    try:  # routines that keep saying the same thing or failing: their owner hears once a month (company/returns.py)
+        from src.modules.company.returns import nudge_idle_routines
+
+        out.update(await nudge_idle_routines())
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("routine check skipped: %s", exc)
     return out
 
 

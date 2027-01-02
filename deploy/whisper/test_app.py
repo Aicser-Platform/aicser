@@ -37,9 +37,11 @@ class _FakeWhisper:
 @pytest.fixture
 def load(monkeypatch):
     def _load(**env):
-        for k in ("KHMER_MODEL", "KHMER_ENGINE", "WHISPER_PRELOAD", "WHISPER_API_KEY", "WHISPER_MODEL", "WHISPER_PREVIEW_MODEL"):
+        for k in ("KHMER_MODEL", "KHMER_ENGINE", "WHISPER_PRELOAD", "WHISPER_API_KEY", "WHISPER_MODEL", "WHISPER_PREVIEW_MODEL",
+                  "ASR_ENGINE"):
             monkeypatch.delenv(k, raising=False)
         monkeypatch.setenv("WHISPER_PRELOAD", "0")
+        monkeypatch.setenv("TINYASR_LIB", "/nonexistent/libtinyasr.so")  # Whisper tests: no TinyASR here
         for k, v in env.items():
             monkeypatch.setenv(k, v)
         monkeypatch.setitem(sys.modules, "faster_whisper", types.SimpleNamespace(WhisperModel=_FakeWhisper))
@@ -214,3 +216,74 @@ def test_text_the_voice_cannot_read_is_refused_not_garbled(load, monkeypatch):
     assert khmer.status_code == 422
     assert app.piper_speaks("Total sales were 12,400 dollars, mostly from ABA.")
     assert app.piper_speaks("Sales at Angkor Mart: សួស្តី")  # a Khmer word in an English sentence is still read
+
+
+class _FakeTiny:
+    """Stands in for tinyasr_engine.TinyASR: covers English and Khmer."""
+
+    def __init__(self):
+        self.calls = []
+
+    def covers(self, lang):
+        return lang in ("en", "km")
+
+    def loaded(self):
+        return ["en-km"]
+
+    def transcribe(self, chunks, lang=None, words=(), preview=False):
+        self.calls.append((lang, list(words), preview))
+        return "សួស្តី", lang or "km"
+
+
+def _with_tiny(app, monkeypatch):
+    fake = _FakeTiny()
+    monkeypatch.setitem(app._tiny, "engine", fake)
+    monkeypatch.setattr(app, "ENGINE", "tinyasr")
+    import tinyasr_engine
+
+    monkeypatch.setattr(tinyasr_engine, "audio_chunks", lambda data: iter([data]))
+    return fake
+
+
+def test_tinyasr_writes_down_its_languages_live_words_too(load, monkeypatch):
+    app = load()
+    tiny = _with_tiny(app, monkeypatch)
+    client = TestClient(app.app)
+    out = _post(client, b"KM...", language="km-KH", words='["Angkor Mart", 3, "Sokha"]')
+    assert (out["model"], out["text"], out["language"]) == ("tinyasr", "សួស្តី", "km")
+    assert _post(client, b"??")["language"] == "km"  # none asked for: detected
+    _post(client, b"EN...", language="en", model="preview", prompt="Angkor Mart, Amount due.")
+    assert tiny.calls == [("km", ["Angkor Mart", "Sokha"], False), (None, [], False),
+                          ("en", ["Angkor Mart", "Amount due"], True)]
+    assert _FakeWhisper.calls == []  # Whisper isn't touched
+    health = client.get("/health").json()
+    assert health["tinyasr"] is True and health["tinyasr_loaded"] == ["en-km"]
+
+
+def test_a_language_tinyasr_lacks_goes_to_whisper_or_back_to_the_app_server(load, monkeypatch):
+    app = load()
+    _with_tiny(app, monkeypatch)
+    client = TestClient(app.app)
+    assert _post(client, b"EN...", language="sw")["model"] == "large-v3-turbo"  # built with Whisper
+    monkeypatch.setitem(sys.modules, "faster_whisper", None)  # built without
+    r = client.post("/v1/audio/transcriptions", files={"file": ("a.wav", b"EN", "audio/wav")}, data={"language": "sw"})
+    assert r.status_code == 422 and r.json()["detail"] == "No voice for this language here."
+
+
+def test_an_install_that_chose_krama_keeps_it_for_khmer(load, monkeypatch):
+    heard = _krama_stubs(monkeypatch)
+    app = load(KHMER_ENGINE="krama")
+    tiny = _with_tiny(app, monkeypatch)
+    client = TestClient(app.app)
+    assert _post(client, b"KM...", language="km")["model"] == "aicser-llm-kh"
+    assert _post(client, b"EN...", language="en")["model"] == "tinyasr"
+    assert len(heard) == 1 and tiny.calls == [("en", [], False)]
+
+
+def test_a_failing_engine_says_so_plainly(load, monkeypatch):
+    app = load()
+    tiny = _with_tiny(app, monkeypatch)
+    monkeypatch.setattr(tiny, "transcribe", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("en-km.tzf: bad magic")))
+    r = TestClient(app.app).post("/v1/audio/transcriptions", files={"file": ("a.wav", b"EN", "audio/wav")},
+                                 data={"language": "en"})
+    assert r.status_code == 500 and r.json()["detail"] == "Speech to text failed."

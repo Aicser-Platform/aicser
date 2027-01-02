@@ -28,6 +28,8 @@ ALGORITHM = "HS256"
 EXPIRY_SECONDS = 7 * 24 * 60 * 60  # 7 days
 PASSWORD_RESET_EXPIRY_MINUTES = 30
 PASSWORD_RESET_CODE_ATTEMPT_LIMIT = 5
+PASSWORD_RESET_EMAILS_PER_HOUR = 3
+PASSWORD_RESET_EMAIL_GAP_S = 60
 PASSWORD_RESET_PUBLIC_MESSAGE = (
     "If an account exists for that email, you will receive password reset instructions shortly."
 )
@@ -86,6 +88,9 @@ def decode_access_token(token: str) -> dict:
     # are ever configured to the same value.
     if payload.get("type") == "embed":
         raise NotASessionToken("Embed tokens can't sign in")
+    # Anything else that isn't a sign-in (a desktop handoff code is signed with its own key, but never trust that alone).
+    if payload.get("kind") or payload.get("type") not in (None, "delegated"):
+        raise NotASessionToken("Not a sign-in token")
     # A delegated agent token is scoped to one run (delegated.py), never a session — except
     # for the in-process route invoker presenting that very token in this request context.
     if payload.get("type") == "delegated":
@@ -223,7 +228,8 @@ async def register_user(db: AsyncSession, email: str, username: str, password: s
     if result.scalars().first():
         raise ValueError("Email already registered with local account")
     user = User(
-        email=email,
+        # Stored as one spelling, so two sign-ups that differ only in capitals can't both get through.
+        email=normalized,
         username=username,
         hashed_password=hash_password(password),
         provider="ce",
@@ -259,6 +265,9 @@ async def change_user_password(
     if user.hashed_password:
         if not current_password or not verify_password(current_password, user.hashed_password):
             raise ValueError("Current password is incorrect")
+    from src.shared.leaked_passwords import refuse_if_leaked
+
+    await refuse_if_leaked(new_password)
     user.hashed_password = hash_password(new_password)
     await db.commit()
     # A changed password is the classic "I think my session may be
@@ -342,6 +351,24 @@ async def request_password_reset(
         return
 
     now = datetime.now(timezone.utc)
+    # Per account, whatever address asks (the per-address limit is in the middleware): a few emails an hour and
+    # one a minute, so nobody can fill a person's inbox with reset emails. The answer is the same either way.
+    recent = (await db.execute(
+        select(func.count(), func.max(PasswordResetToken.created_at)).where(
+            PasswordResetToken.user_id == user.id,
+            PasswordResetToken.created_at > now - timedelta(hours=1),
+        )
+    )).one()
+    last = recent[1]
+    if last is not None and last.tzinfo is None:
+        last = last.replace(tzinfo=timezone.utc)
+    if int(recent[0] or 0) >= PASSWORD_RESET_EMAILS_PER_HOUR or (
+            last is not None and now - last < timedelta(seconds=PASSWORD_RESET_EMAIL_GAP_S)):
+        _logger.info("Password reset email held back: too many asked for this account recently")
+        import asyncio as _asyncio
+
+        await _asyncio.sleep(0.25)
+        return
     await db.execute(
         update(PasswordResetToken)
         .where(
@@ -427,6 +454,9 @@ async def reset_password_with_token_or_code(
     if not _is_local_password_user(user):
         raise ValueError("Invalid or expired password reset")
 
+    from src.shared.leaked_passwords import refuse_if_leaked
+
+    await refuse_if_leaked(password)  # after the code is checked, so it never tells a stranger anything
     user.hashed_password = hash_password(password)
     user.is_verified = True
     await db.execute(

@@ -24,9 +24,10 @@ import {
   type TemplateField,
   type WorkspaceFile,
 } from '@/services/filesService';
+import { plainError } from '@/lib/ui/plainError';
 
 const BUSY = new Set(['queued', 'processing', 'running']);
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const message = (e: unknown) => (plainError(e));
 
 export function FilePanel({ fileId, projectId, onClose }: Readonly<{ fileId: string | null; projectId: string | null; onClose: () => void }>) {
   return (

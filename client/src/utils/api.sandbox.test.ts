@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ee/auth/authClient', () => ({ getEeApiAuthToken: async () => null }));
 
-import { fetchApi } from './api';
+import { fetchApi, resetGatePrompts } from './api';
 import { clearTrialEnded, isTrialEnded } from '@/lib/trialEnded';
 
 function reply(status: number, body: unknown) {
@@ -37,6 +37,7 @@ describe('fetchApi and try-it workspaces', () => {
     ];
     vi.stubGlobal('fetch', vi.fn(async () => answers.shift()));
     await expect(fetchApi('api/share-links', { method: 'POST', body: '{}' })).rejects.toThrow();
+    resetGatePrompts(); // the next edge comes after the one-prompt-at-a-time wait
     await expect(fetchApi('data/sources', { method: 'POST', body: '{}' })).rejects.toThrow('connect your own systems');
     await expect(fetchApi('charts', { method: 'POST', body: '{}' })).rejects.toThrow('Not allowed');
     await expect(fetchApi('charts', { method: 'POST', body: '{}' })).rejects.toThrow('sandbox has ended');

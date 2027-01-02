@@ -7,6 +7,12 @@ import { getBackendUrlForProxy } from '@/utils/backendUrl';
 const PUBLIC_PATHS = [
   '/login',
   '/try',
+  // The desktop app's sign-in through the browser: the page asks to sign in first when needed.
+  '/desktop-sign-in',
+  // Linking a Telegram to an account, or making one (the page asks to sign in when needed).
+  '/telegram-link',
+  // Bringing a second account into the one a person keeps (the page asks to sign in with it).
+  '/account-merge',
   '/logout',
   '/reset-password',
   '/api/auth/',
@@ -199,12 +205,14 @@ async function shareLinkFrameAncestors(slug: string): Promise<string[]> {
  * A page response with its script policy (and, where a page may be framed by other sites, who may). Next reads the
  * nonce from the request's policy and puts it on its own scripts; our layout reads x-nonce for its inline one.
  */
-function page(request: NextRequest, ancestors: string[] = []): NextResponse {
+function page(request: NextRequest, ancestors: string[] = [], rewriteTo?: URL): NextResponse {
   const { pathname } = request.nextUrl;
+  const pass = (init?: Parameters<typeof NextResponse.next>[0]) =>
+    rewriteTo ? NextResponse.rewrite(rewriteTo, init) : NextResponse.next(init);
   const framing = ancestors.length ? `frame-ancestors 'self' ${ancestors.join(' ')}` : null;
   const mode = cspMode();
   if (mode === 'off' || pathname.startsWith('/api/') || pathname.startsWith('/socket.io') || STATIC_PREFIXES.some((p) => pathname.startsWith(p)) || STATIC_FILE_RE.test(pathname)) {
-    const plain = NextResponse.next();
+    const plain = pass();
     if (framing) plain.headers.set('Content-Security-Policy', framing);
     return plain;
   }
@@ -218,7 +226,7 @@ function page(request: NextRequest, ancestors: string[] = []): NextResponse {
   const headers = new Headers(request.headers);
   headers.set('x-nonce', nonce);
   headers.set('Content-Security-Policy', policy);
-  const response = NextResponse.next({ request: { headers } });
+  const response = pass({ request: { headers } });
   if (mode === 'report') {
     response.headers.set('Content-Security-Policy-Report-Only', policy);
     if (framing) response.headers.set('Content-Security-Policy', framing);
@@ -229,11 +237,86 @@ function page(request: NextRequest, ancestors: string[] = []): NextResponse {
 }
 
 /**
+ * An organization's own address (shop.example.com, or a free name under the sites domain) shows one of its public
+ * pages (server: domains/service.py). Only on a deployment that names its own hosts (AISER_APP_HOSTS), so the app
+ * itself is never served at a customer's address: there, "/" is the page, the page's own paths work, the rest is 404.
+ */
+const APP_HOSTS = (process.env.AISER_APP_HOSTS || '')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+const SITE_CACHE = new Map<string, { until: number; path: string | null }>();
+const SITE_CACHE_MS = 60_000;
+
+function requestHost(request: NextRequest): string {
+  return (request.headers.get('host') || '').split(':')[0].trim().toLowerCase();
+}
+
+export function isSiteHost(host: string, appHosts: string[] = APP_HOSTS): boolean {
+  if (!appHosts.length || !host || appHosts.includes(host)) return false;
+  return !(host === 'localhost' || host === '127.0.0.1' || host.endsWith('.localhost') || /^[\d.]+$/.test(host));
+}
+
+async function sitePath(host: string): Promise<string | null> {
+  const hit = SITE_CACHE.get(host);
+  if (hit && hit.until > Date.now()) return hit.path;
+  let path: string | null = null;
+  try {
+    const res = await fetch(`${getBackendUrlForProxy()}/api/sites/resolve?host=${encodeURIComponent(host)}`, {
+      cache: 'no-store',
+      headers: process.env.AISER_SITES_SECRET ? { 'x-sites-secret': process.env.AISER_SITES_SECRET } : {},
+      signal: AbortSignal.timeout(2000),
+    });
+    if (res.ok) {
+      const found = ((await res.json()) as { path?: unknown }).path;
+      path = typeof found === 'string' && /^\/(store|p|f)\/[^/]+$/.test(found) ? found : null;
+    } else if (res.status !== 404) {
+      return null; // the server is busy: don't remember "nothing here"
+    }
+  } catch {
+    return null;
+  }
+  if (SITE_CACHE.size > 2000) SITE_CACHE.clear();
+  SITE_CACHE.set(host, { until: Date.now() + SITE_CACHE_MS, path });
+  return path;
+}
+
+/** What a request at an organization's address may reach: its page (at "/" or its own path), the assets and the
+ * public API calls the page makes. */
+export function siteRoute(pathname: string, path: string): { rewrite: string | null } | null {
+  if (pathname === '/' || pathname === '') return { rewrite: path };
+  if (pathname === path || pathname.startsWith(`${path}/`)) return { rewrite: null };
+  // Where its flows go on: paying a request and a customer's own page (the token in the address is the key).
+  if (SITE_FLOWS.some((p) => pathname.startsWith(p))) return { rewrite: null };
+  return null;
+}
+
+const SITE_FLOWS = ['/pay/', '/c/'];
+/** The public API the page makes its calls to (same origin): nothing that uses a signed-in session. */
+const SITE_API = ['/api/apps/public-', '/api/apps/customer/', '/api/apps/marketplace/', '/api/billing/regional-prices'];
+
+async function site(request: NextRequest, host: string): Promise<NextResponse> {
+  const { pathname } = request.nextUrl;
+  if (pathname.startsWith('/api/')) {
+    return SITE_API.some((p) => pathname.startsWith(p))
+      ? NextResponse.next()
+      : NextResponse.json({ detail: 'Not found' }, { status: 404 });
+  }
+  if (STATIC_PREFIXES.some((p) => pathname.startsWith(p)) || STATIC_FILE_RE.test(pathname)) return NextResponse.next();
+  const path = await sitePath(host);
+  const route = path ? siteRoute(pathname, path) : null;
+  if (!route) return new NextResponse('Not found', { status: 404, headers: { 'Content-Type': 'text/plain' } });
+  return page(request, [], route.rewrite ? new URL(route.rewrite, request.url) : undefined);
+}
+
+/**
  * Next.js 16 proxy (formerly middleware).
  * Handles API CORS + auth cookie guard. Keep a single file under src/proxy.ts.
  */
 export function proxy(request: NextRequest): NextResponse | Promise<NextResponse> {
   const { pathname, search } = request.nextUrl;
+  const host = requestHost(request);
+  if (isSiteHost(host)) return site(request, host);
   const origin = allowedCorsOrigin(request.headers.get('origin'), request.nextUrl.origin);
 
   // WebDAV (file managers mounting /api/dav/): its OPTIONS is a real request the server answers

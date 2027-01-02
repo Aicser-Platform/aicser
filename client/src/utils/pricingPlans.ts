@@ -36,7 +36,7 @@ export const MEMBER_PRICES = {
 export const AI_CREDITS_PER_AI_MEMBER = 900;
 
 /** Extra credits, on any plan; they last 12 months (server: plans.CREDIT_PACK). */
-export const CREDIT_PACK = { credits: 1000, price: 10, validDays: 365 } as const;
+export const CREDIT_PACK = { credits: 1000, price: 15, validDays: 365 } as const;
 
 /** Aicser Personal: one-time desktop license with two years of updates (server: plans.PERSONAL_LICENSE). */
 export const PERSONAL_LICENSE = { price: 149, renewalPrice: 69, updateYears: 2, devices: 3 } as const;
@@ -139,14 +139,14 @@ export const pricingPlans: PricingPlan[] = [
     price_light_monthly: MEMBER_PRICES.light.monthly,
     price_light_yearly: MEMBER_PRICES.light.yearly,
     per_member: true,
-    min_seats: 5,
+    min_seats: 3,
     stats: [
-      { label: 'AI Credits', value: '900 / member / month' },
+      { label: 'AI Credits', value: '900 / member with AI / month' },
       { label: 'Storage', value: '500 GB' },
       { label: 'Data History', value: '1 year' },
     ],
     features: [
-      'Everything in Pro, up to 5 members',
+      'Everything in Pro, from 3 members, each with or without AI',
       'Collaboration, discussion and role access management',
       'Alerts, scheduled reports and scheduled agents',
       'Governance, PII, Row & Column-level security, catalog and basic audit log',

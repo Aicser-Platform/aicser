@@ -23,6 +23,7 @@ import { notebookService, type NotebookSummary } from '@/services/notebookServic
 import { templateCells } from './templates';
 import { PackagesButton } from './components/PackagesDialog';
 import './notebooks.css';
+import { plainError } from '@/lib/ui/plainError';
 
 function NotebooksList() {
   const t = useTranslations('notebooks');
@@ -51,7 +52,7 @@ function NotebooksList() {
       setItems(res.items);
     } catch (err) {
       setItems([]);
-      message.error(err instanceof Error ? err.message : t('load_failed'));
+      message.error(plainError(err, t('load_failed')));
     }
   }, [projectId, message, t]);
 
@@ -99,7 +100,7 @@ function NotebooksList() {
       });
       router.push(`/notebooks/${nb.id}`);
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('create_failed'));
+      message.error(plainError(err, t('create_failed')));
       setBusy(false);
     }
   };
@@ -115,7 +116,7 @@ function NotebooksList() {
       const nb = await notebookService.importIpynb(doc, file.name.replace(/\.ipynb$/i, ''), projectId ? String(projectId) : null);
       router.push(`/notebooks/${nb.id}`);
     } catch (err) {
-      message.error(err instanceof SyntaxError ? t('import_not_json') : err instanceof Error ? err.message : t('import_failed'));
+      message.error(err instanceof SyntaxError ? t('import_not_json') : plainError(err, t('import_failed')));
       setBusy(false);
     }
   };

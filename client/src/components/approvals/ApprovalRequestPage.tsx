@@ -13,6 +13,7 @@ import { Spinner } from '@/components/aicser-ui/spinner';
 import { DashboardPageHeader, DashboardPageShell } from '@/components/layout/DashboardPageShell';
 import { PageLoading } from '@/components/ui/AppLoadingIndicator';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 export type ApprovalRequest = {
   id: string; kind: string; title: string; summary: string | null; requested_by: string | null;
@@ -45,7 +46,7 @@ export function ApprovalRequestPage({ request: initial }: { request: ApprovalReq
     try {
       setRequest({ ...(await decideApprovalRequest(request.id, approve)), can_decide: false });
     } catch (e) {
-      setError(e instanceof Error ? e.message : t('error'));
+      setError(plainError(e, t('error')));
     } finally {
       setBusy(null);
     }

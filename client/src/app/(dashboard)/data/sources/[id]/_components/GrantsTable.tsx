@@ -38,6 +38,7 @@ import ColumnAccessSelect, {
   toClsPolicyId,
   type ColumnAccessValue,
 } from './ColumnAccessSelect';
+import { plainError } from '@/lib/ui/plainError';
 
 const toneVariant = (color: string): 'default' | 'outline' | 'warning' | 'destructive' => {
   if (color === 'warning') return 'warning';
@@ -79,7 +80,7 @@ export const GrantsTable: React.FC<{
       });
       message.success(t('data_source_access_grant_saved'));
     } catch (error) {
-      message.error(error instanceof Error ? error.message : t('data_source_access_grant_save_failed'));
+      message.error(plainError(error, t('data_source_access_grant_save_failed')));
     }
   };
 
@@ -220,7 +221,7 @@ export const GrantsTable: React.FC<{
                                       message.success(t('data_source_access_grant_revoked'));
                                     } catch (error) {
                                       message.error(
-                                        error instanceof Error ? error.message : t('data_source_access_grant_revoke_failed')
+                                        plainError(error, t('data_source_access_grant_revoke_failed'))
                                       );
                                     }
                                   })();

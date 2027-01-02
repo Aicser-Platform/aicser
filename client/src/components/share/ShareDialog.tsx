@@ -33,6 +33,7 @@ import {
   type ShareLink,
   type ShareLinkSettings,
 } from '@/services/shareLinks';
+import { plainError } from '@/lib/ui/plainError';
 
 const EXPIRY_DAYS = [7, 30, 90];
 
@@ -151,7 +152,7 @@ export function ShareDialog({
     setLoading(true);
     getShareLink(kind, resourceId)
       .then(setLink)
-      .catch((e) => message.error(e instanceof Error ? e.message : t('save_failed')))
+      .catch((e) => message.error(plainError(e, t('save_failed'))))
       .finally(() => setLoading(false));
   }, [open, kind, resourceId, t]);
 
@@ -160,7 +161,7 @@ export function ShareDialog({
     try {
       setLink(await action());
     } catch (e) {
-      message.error(e instanceof Error ? e.message : t('save_failed'));
+      message.error(plainError(e, t('save_failed')));
     } finally {
       setSaving(false);
     }

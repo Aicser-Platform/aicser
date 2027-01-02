@@ -6,12 +6,14 @@ from typing import List, Optional, Literal
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str
+    captcha_token: Optional[str] = Field(default=None, max_length=4096)  # asked for after a few wrong passwords
 
 
 class RegisterRequest(BaseModel):
     email: EmailStr
     username: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=8)
+    captcha_token: Optional[str] = Field(default=None, max_length=4096)
 
 
 class ChangePasswordRequest(BaseModel):
@@ -24,6 +26,7 @@ class ChangePasswordRequest(BaseModel):
 
 class ForgotPasswordRequest(BaseModel):
     email: EmailStr
+    captcha_token: Optional[str] = Field(default=None, max_length=4096)
 
 
 class ResetPasswordRequest(BaseModel):

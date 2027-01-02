@@ -10,6 +10,7 @@ import { Button } from '@/components/aicser-ui/button';
 import { Empty } from '@/components/aicser-ui/empty';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/aicser-ui/sheet';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { plainError } from '@/lib/ui/plainError';
 
 type Change = 'same' | 'changed' | 'removed';
 
@@ -65,7 +66,7 @@ export function VersionHistoryDrawer({
       onRestored();
       onClose();
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('version_restore_failed'));
+      message.error(plainError(err, t('version_restore_failed')));
     } finally {
       setRestoring(false);
     }

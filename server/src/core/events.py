@@ -67,7 +67,7 @@ BATCH = 100
 
 # Modules that act on events; loaded by the dispatcher so the server and the worker both have them.
 SUBSCRIBER_MODULES = ("src.modules.events.triggers", "src.modules.agent.waits", "src.modules.agent.workflows",
-                      "src.modules.catalog.ops_incidents")
+                      "src.modules.catalog.ops_incidents", "src.modules.calendars.push")
 _loaded = False
 
 

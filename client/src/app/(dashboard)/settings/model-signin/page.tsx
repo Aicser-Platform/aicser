@@ -10,6 +10,7 @@ import { AppLoadingIndicator } from '@/components/ui/AppLoadingIndicator';
 import { SIGNIN_KEY, VERTEX_PENDING_KEY } from '@/lib/modelSignIn';
 import { notify as message } from '@/lib/ui/notify';
 import { fetchApi } from '@/utils/api';
+import { plainError } from '@/lib/ui/plainError';
 
 const BACK = '/settings?tab=ai-providers';
 
@@ -46,7 +47,7 @@ function FinishSignIn() {
           router.replace(`${BACK}&open=vertex`);
         }
       } catch (e) {
-        setProblem(e instanceof Error ? e.message : t('model_signin_cancelled'));
+        setProblem(plainError(e, t('model_signin_cancelled')));
       }
     })();
   }, [params, router, t]);

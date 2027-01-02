@@ -3,16 +3,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/ee/auth/authClient', () => ({ getEeApiAuthToken: async () => null }));
 
-import { ApiError, fetchApi, handlePlanLimitError } from './api';
+import { ApiError, GATE_PROMPT_COOLDOWN_MS, fetchApi, handlePlanLimitError, promptForGate, resetGatePrompts } from './api';
+import { setInSandbox } from '@/lib/sandboxMode';
 import { noteGatePrompt, wasGatePrompted } from '@/lib/ui/gatePrompts';
 
 const reply = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
 describe('gates open their prompt once, for every screen', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetGatePrompts();
+    setInSandbox(false);
+  });
 
-  it('a plan limit or a plan feature opens plans; the screen helpers then do nothing more', async () => {
+  it('a plan limit the person runs into opens plans once; the screen helpers then do nothing more', async () => {
     const opened: unknown[] = [];
     const on = (e: Event) => opened.push((e as CustomEvent).detail);
     window.addEventListener('open-pricing-modal', on);
@@ -22,11 +27,38 @@ describe('gates open their prompt once, for every screen', () => {
     ];
     vi.stubGlobal('fetch', vi.fn(async () => answers.shift()));
     const limit = await fetchApi('projects', { method: 'POST', body: '{}' }).catch((e) => e);
-    await fetchApi('embed', { method: 'POST', body: '{}' }).catch(() => undefined);
+    const embed = await fetchApi('embed', { method: 'POST', body: '{}' }).catch((e) => e);
+    window.removeEventListener('open-pricing-modal', on);
+    expect(opened).toHaveLength(1); // the second waits out the cooldown
+    expect(handlePlanLimitError(limit)).toBe(true); // handled, without a second prompt
+    expect((embed as ApiError & { prompted?: boolean }).prompted).toBe(true);
+  });
+
+  it('a page loading in the background opens nothing; after the cooldown a click prompts again', () => {
+    const opened: unknown[] = [];
+    const on = (e: Event) => opened.push((e as CustomEvent).detail);
+    window.addEventListener('open-pricing-modal', on);
+    promptForGate(new ApiError(402, { message: 'Needs Team' }), 'lakehouse/tables', 'GET', 1_000);
+    promptForGate(new ApiError(402, { message: 'Needs Team' }), 'lakehouse/tables', 'POST', 2_000);
+    promptForGate(new ApiError(402, { message: 'Needs Team' }), 'lakehouse/tables', 'POST', 3_000);
+    promptForGate(new ApiError(402, { message: 'Needs Team' }), 'lakehouse/tables', 'POST', 2_000 + GATE_PROMPT_COOLDOWN_MS);
     window.removeEventListener('open-pricing-modal', on);
     expect(opened).toHaveLength(2);
-    expect(limit).toBeInstanceOf(ApiError);
-    expect(handlePlanLimitError(limit)).toBe(true); // handled, without a second prompt
+  });
+
+  it('in a try-it workspace a plan gate offers to keep the work, never plans', () => {
+    setInSandbox(true);
+    const plans: unknown[] = [];
+    const keep: unknown[] = [];
+    const onPlans = (e: Event) => plans.push((e as CustomEvent).detail);
+    const onKeep = (e: Event) => keep.push((e as CustomEvent).detail);
+    window.addEventListener('open-pricing-modal', onPlans);
+    window.addEventListener('aicser:sandbox-save', onKeep);
+    promptForGate(new ApiError(402, { message: 'Needs Team' }), 'catalog/assets', 'POST', 1_000);
+    window.removeEventListener('open-pricing-modal', onPlans);
+    window.removeEventListener('aicser:sandbox-save', onKeep);
+    expect(plans).toHaveLength(0);
+    expect(keep).toEqual([{ reason: 'blocked' }]);
   });
 
   it('a toast that only repeats a gate that already prompted is dropped, others are not', () => {

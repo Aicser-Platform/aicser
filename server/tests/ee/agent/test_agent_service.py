@@ -88,8 +88,9 @@ async def test_tools_are_filtered_by_feature_permission_and_admin_policy(monkeyp
     specs, schemas = await T.available_tools(ToolCaller("u", "o"), {"pre_approved": set(), "max_tier": 4, "device": {"enabled": False}})
     assert set(specs) == {"open"}
     names = {s["function"]["name"] for s in schemas}
+    # The partner tools are listed here too; the loop hides them from every task not speaking with a partner company.
     assert {"open", "update_plan", "ask_user", "read_result", "remember", "recall", "run_parallel",
-            "find_tools", "wait", "ask_agent", "working_notes"} == names
+            "find_tools", "wait", "ask_agent", "working_notes", "ask_partner", "commit_terms"} == names
 
 
 def test_every_tool_module_registers():

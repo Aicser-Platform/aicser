@@ -7,6 +7,7 @@ import { getCeBearerToken, setCeBearerToken } from '@/auth/ce/bearerToken';
 import { getEeApiAuthToken } from '@/ee/auth/authClient';
 import { allowedAfterTrial, isTrialEnded, markTrialEnded } from '@/lib/trialEnded';
 import { liveSession } from '@/lib/live/session';
+import { inSandbox } from '@/lib/sandboxMode';
 
 /**
  * Structured API error with status code and parsed detail.
@@ -87,15 +88,9 @@ export function handleUpgradeRequiredError(error: unknown): boolean {
   if (!detail || typeof detail !== 'object' || !detail.upgrade_required) return false;
 
   if (typeof window === 'undefined') return true;
-  const requiredPlan = typeof detail.required_plan === 'string' ? detail.required_plan : 'a higher plan';
-  // Loaded on demand so this module stays free of UI code.
-  void import('@/lib/ui/dialog').then(({ dialog }) => dialog.confirm({
-    title: `Upgrade to ${requiredPlan.charAt(0).toUpperCase()}${requiredPlan.slice(1)}`,
-    content: detail.message || 'This capability requires a higher plan.',
-    okText: 'Upgrade Plan',
-    onOk: () => {
-      window.dispatchEvent(new CustomEvent('open-pricing-modal'));
-    },
+  // The layout's GlobalPricingModal says it in the person's language (plans, or keep-your-work in a sandbox).
+  window.dispatchEvent(new CustomEvent('open-pricing-modal', {
+    detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
   }));
   return true;
 }
@@ -267,7 +262,7 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
   try {
     return await fetchApiOnce<T>(endpoint, options);
   } catch (error) {
-    if (error instanceof ApiError) promptForGate(error, endpoint);
+    if (error instanceof ApiError) promptForGate(error, endpoint, options.method);
     throw error;
   }
 };
@@ -277,40 +272,61 @@ export const fetchApi = async <T = any>(endpoint: string, options: RequestInit =
  * a plan limit or a plan feature → plans, with the Team trial. The error is marked ``prompted`` (the helpers below
  * don't prompt twice) and the screen's own error toast repeating it is dropped (lib/ui/gatePrompts).
  */
-export function promptForGate(error: ApiError, endpoint = ''): void {
+/** Prompts a gate opens by itself wait this long before another, so a busy page never stacks them. */
+export const GATE_PROMPT_COOLDOWN_MS = 60_000;
+let lastGatePromptAt = Number.NEGATIVE_INFINITY;
+
+const PLAN_LIMIT_ERRORS = ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'];
+
+/** Tests only. */
+export function resetGatePrompts(): void {
+  lastGatePromptAt = Number.NEGATIVE_INFINITY;
+}
+
+export function promptForGate(error: ApiError, endpoint = '', method = 'GET', now = Date.now()): void {
   if (typeof window === 'undefined' || (error as ApiError & { prompted?: boolean }).prompted) return;
   const detail = error.detail && typeof error.detail === 'object' ? error.detail : {};
   const code = typeof detail.code === 'string' ? detail.code : '';
-  let opened = false;
-  if (error.status === 403 && code.startsWith('sandbox_')) {
-    // A try-it workspace hit its edge (sharing, own data, invitations, the end): offer to keep the work right here.
-    // SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is repeated so this module stays free of hooks.
+  const sandboxGate = error.status === 403 && code.startsWith('sandbox_');
+  const planGate =
+    (error.status === 403 && PLAN_LIMIT_ERRORS.includes(detail.error)) || error.status === 402;
+  if (!sandboxGate && !planGate) return;
+  if (code === 'sandbox_ended') {
     // Over: the app closes behind one page instead (TrialGate).
-    if (code === 'sandbox_ended') {
-      markTrialEnded();
-      (error as ApiError & { prompted?: boolean }).prompted = true;
-      return;
-    }
+    markTrialEnded();
+    (error as ApiError & { prompted?: boolean }).prompted = true;
+    return;
+  }
+  const mark = () => {
+    (error as ApiError & { prompted?: boolean }).prompted = true;
+    // The screen's own error toast repeating the gate is dropped (lib/ui/gatePrompts).
+    void import('@/lib/ui/gatePrompts').then(({ noteGatePrompt }) => noteGatePrompt(error.message));
+  };
+  // Only something the person did opens a prompt: a page loading or refreshing in the background shows its own
+  // locked state instead. And one prompt at a time: another waits out the cooldown.
+  const asked = method.toUpperCase() !== 'GET';
+  if (!asked || now - lastGatePromptAt < GATE_PROMPT_COOLDOWN_MS) {
+    mark();
+    return;
+  }
+  lastGatePromptAt = now;
+  if (sandboxGate || inSandbox()) {
+    // A try-it workspace hit its edge (sharing, own data, invitations, a feature its plan leaves out): offer to keep
+    // the work right here, never plans. SaveWorkDialog (useSandboxStatus.askToKeepWork) listens; the event name is
+    // repeated so this module stays free of hooks.
     const reason = code === 'sandbox_invites_used' || endpoint.includes('invitation') ? 'invite'
         : endpoint.includes('share') || endpoint.includes('embed') ? 'share'
           : /(?:^|\/)data\//.test(endpoint) ? 'connect' : 'blocked';
     window.dispatchEvent(new CustomEvent('aicser:sandbox-save', { detail: { reason } }));
-    opened = true;
-  } else if (error.status === 403 && ['project_limit_reached', 'data_source_limit_reached', 'ai_credit_limit_reached', 'app_limit_reached'].includes(detail.error)) {
+  } else {
     window.dispatchEvent(new CustomEvent('open-pricing-modal', {
-      detail: { reason: typeof detail.message === 'string' ? detail.message : undefined, feature: detail.feature },
+      detail: {
+        reason: error.status === 402 ? error.message : typeof detail.message === 'string' ? detail.message : undefined,
+        feature: typeof detail.feature === 'string' ? detail.feature : undefined,
+      },
     }));
-    opened = true;
-  } else if (error.status === 402) {
-    window.dispatchEvent(new CustomEvent('open-pricing-modal', {
-      detail: { reason: error.message, feature: typeof detail.feature === 'string' ? detail.feature : undefined },
-    }));
-    opened = true;
   }
-  if (opened) {
-    (error as ApiError & { prompted?: boolean }).prompted = true;
-    void import('@/lib/ui/gatePrompts').then(({ noteGatePrompt }) => noteGatePrompt(error.message));
-  }
+  mark();
 }
 
 /** GETs in flight, by URL and the headers that change the answer: a second identical GET while the first is on its

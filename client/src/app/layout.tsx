@@ -17,7 +17,7 @@ const APP_DESCRIPTION = 'AI-powered data analytics and visualization platform';
 export const metadata: Metadata = {
   applicationName: APP_NAME,
   title: {
-    default: 'Aicser - Human and AI Agent Workspace',
+    default: 'Aicser - Your Agentic Workspace',
     template: 'Aicser | %s',
   },
   description: APP_DESCRIPTION,

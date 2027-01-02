@@ -15,6 +15,7 @@ import { Combobox } from '@/components/aicser-ui/combobox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/aicser-ui/dialog';
 import { Input } from '@/components/aicser-ui/input';
 import { Spinner } from '@/components/aicser-ui/spinner';
+import { plainError } from '@/lib/ui/plainError';
 
 export type PublishTarget = 'library' | 'dashboard';
 
@@ -127,7 +128,7 @@ export function PublishDialog({
         router.push(buildBindNavigateUrl(payload));
       }
     } catch (err) {
-      message.error(err instanceof Error ? err.message : t('publish_failed'));
+      message.error(plainError(err, t('publish_failed')));
     } finally {
       setBusy(false);
     }

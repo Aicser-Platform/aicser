@@ -19,6 +19,7 @@ import { areaRef, columnLetters } from './sheetData';
 import { buildWorkbookFormulaContext } from './sheetFormulaContext';
 import { selectedCellExplainPayload } from './sheetCellExplain';
 import { postFormulaExplanationComment } from './sheetFormulaComment';
+import { plainError } from '@/lib/ui/plainError';
 
 const PREVIEW_ROWS = 40;
 const PREVIEW_COLS = 26;
@@ -170,7 +171,7 @@ export function FormulaAssistantPanel({
     } catch (err) {
       if (retry) put(retry, retry.before);
       setPreview(null);
-      setError(err instanceof Error ? err.message : t('formula_failed'));
+      setError(plainError(err, t('formula_failed')));
     } finally {
       setBusy(false);
     }
@@ -210,7 +211,7 @@ export function FormulaAssistantPanel({
         await postComment(formatExplainForComment(res));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('formula_explain_failed'));
+      setError(plainError(err, t('formula_explain_failed')));
     } finally {
       setBusy(false);
     }

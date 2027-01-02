@@ -33,6 +33,7 @@ import {
   type StreamingAccumulator,
 } from '@/ee';
 import { isDashboardAutoOpenEnabled } from '@/app/(dashboard)/dashboards/utils/dashboardAutoOpenStorage';
+import { plainError } from '@/lib/ui/plainError';
 
 const dynamicChunkLoading = () => (
   <div style={{ display: 'flex', justifyContent: 'center', padding: '12px 0' }}>
@@ -541,7 +542,7 @@ function EmbedChatView({ session }: { session: EmbedSessionState }) {
         }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return;
-        const msg = err instanceof Error ? err.message : 'Chat request failed';
+        const msg = plainError(err, 'Chat request failed');
         setError(msg);
         notifyEmbedError(msg, 'chat_request_failed');
         setMessages((prev) =>

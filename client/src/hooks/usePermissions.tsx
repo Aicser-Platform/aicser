@@ -13,6 +13,7 @@ import { useProjectStore } from '@/stores/useProjectStore';
 
 export { Permission } from '@/constants/permissions';
 import { Permission } from '@/constants/permissions';
+import { plainError } from '@/lib/ui/plainError';
 
 const IS_EE = ['enterprise', 'ee'].includes(
   (process.env.NEXT_PUBLIC_EDITION || process.env.EDITION || '').toLowerCase()
@@ -164,7 +165,7 @@ export function usePermissions(options: UsePermissionsOptions = {}): UsePermissi
       setPermissions(permissionValues);
     } catch (err) {
       console.error('Error fetching permissions:', err);
-      setError(err instanceof Error ? err.message : 'Failed to fetch permissions');
+      setError(plainError(err, 'Failed to fetch permissions'));
       setPermissions([]);
     } finally {
       setLoading(false);

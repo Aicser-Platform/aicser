@@ -53,6 +53,8 @@ export function FeatureGate({ children }: ProviderProps & { feature?: string }) 
   return children;
 }
 export const OrganizationSettingsTab = (): null => null;
+export const DomainsSettingsTab = (): null => null;
+export const CalendarSettingsTab = (): null => null;
 export const BrandingSettingsTab = (): null => null;
 export const TeamSettingsTab         = (): null => null;
 export const IntegrationSettingsTab  = (): null => null;
@@ -184,6 +186,9 @@ export const eeAuthActions: AuthActions = {
 };
 export const supabase = null;
 export async function completeSupabaseRedirectSession(): Promise<boolean> {
+  return false;
+}
+export async function completeSupabasePasskey(_tokenHash: string): Promise<boolean> {
   return false;
 }
 export type SupabaseOAuthProvider = 'google' | 'github' | 'azure';
